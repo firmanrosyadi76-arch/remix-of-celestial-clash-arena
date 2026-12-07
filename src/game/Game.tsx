@@ -37,6 +37,13 @@ export function begin() {
   useHud.setState({ phase: "playing" });
 }
 
+export function toMenu() {
+  Object.assign(game, createGame());
+  cam.yaw = 0;
+  cam.pitch = 0.38;
+  useHud.setState({ phase: "menu" });
+}
+
 function syncHud() {
   const g = game;
   const boss = g.enemies.find((e) => e.kind === 2 && !e.dead);
@@ -45,6 +52,7 @@ function syncHud() {
     hp: g.hp,
     maxHp: g.maxHp,
     wave: g.wave,
+    time: g.time,
     left: g.enemies.length,
     kills: g.kills,
     active: g.active,

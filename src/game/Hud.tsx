@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
 import { Heart, Mountain, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from "lucide-react";
 import { useHud } from "./store";
-import { DASH, HEROES, SWITCH_CD, RIN_E } from "./rules";
+import { DASH, FINAL_STAGE, HEROES, SWITCH_CD, RIN_E } from "./rules";
 import { held, input, joy } from "./input";
 import { initAudio } from "./audio";
-import { begin } from "./Game";
+import { begin, toMenu } from "./Game";
 import { Button } from "@/components/ui/button";
 
 const LOOK: { icon: LucideIcon; text: string; ring: string; bg: string }[] = [
@@ -106,21 +106,29 @@ function Joystick() {
   );
 }
 
-function Overlay({ title, sub, cta, children }: { title: string; sub: string; cta: string; children?: ReactNode }) {
+function Overlay({ title, sub, cta, children, secondary }: { title: string; sub: string; cta: string; children?: ReactNode; secondary?: ReactNode }) {
   return (
     <div className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-5 bg-linear-to-b from-ink/30 via-ink/55 to-ink/85 px-6 text-center text-primary-foreground">
       <p className="text-xs font-bold tracking-[0.35em] text-holy uppercase">{sub}</p>
       <h1 className="font-display text-4xl font-bold tracking-wide drop-shadow-lg sm:text-6xl">{title}</h1>
       {children}
-      <Button variant="ghost"
-        type="button"
-        onClick={begin}
-        className="mt-2 rounded-full border-2 border-holy bg-holy/90 px-10 py-3 font-display text-lg font-bold tracking-widest text-ink shadow-xl transition-transform hover:scale-105 active:scale-95"
-      >
-        {cta}
-      </Button>
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+        <Button variant="ghost"
+          type="button"
+          onClick={begin}
+          className="rounded-full border-2 border-holy bg-holy/90 px-10 py-3 font-display text-lg font-bold tracking-widest text-ink shadow-xl transition-transform hover:scale-105 active:scale-95"
+        >
+          {cta}
+        </Button>
+        {secondary}
+      </div>
     </div>
   );
+}
+
+function formatTime(seconds: number) {
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 export function Hud() {
@@ -166,6 +174,41 @@ export function Hud() {
         <p className="max-w-xs text-xs leading-relaxed text-primary-foreground/80 pointer-fine:hidden">
           Joystick kiri untuk gerak, geser layar untuk memutar kamera, tombol kanan untuk menyerang.
         </p>
+      </Overlay>
+    );
+  if (s.phase === "victory")
+    return (
+      <Overlay
+        title="Dunia Skyfrost Selamat"
+        sub={`Stage ${FINAL_STAGE} selesai · Archon of Cataclysm dikalahkan`}
+        cta="MAIN LAGI"
+        secondary={
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={toMenu}
+            className="rounded-full border border-primary-foreground/45 bg-ink/40 px-6 py-3 font-display text-sm font-bold tracking-widest text-primary-foreground hover:bg-ink/70"
+          >
+            KEMBALI KE MENU
+          </Button>
+        }
+      >
+        <div className="flex size-14 items-center justify-center rounded-full border border-holy/70 bg-holy/10 text-holy shadow-lg">
+          <Sparkles className="size-7" />
+        </div>
+        <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:max-w-md sm:grid-cols-4">
+          {[
+            { label: "Stage", value: String(FINAL_STAGE) },
+            { label: "Musuh", value: String(s.kills) },
+            { label: "Boss", value: String(s.stacks) },
+            { label: "Waktu", value: formatTime(s.time) },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-xl border border-holy/35 bg-ink/65 px-3 py-3 backdrop-blur-sm">
+              <p className="font-display text-xl font-bold text-holy">{stat.value}</p>
+              <p className="mt-1 text-[10px] font-bold tracking-[0.18em] text-primary-foreground/70 uppercase">{stat.label}</p>
+            </div>
+          ))}
+        </div>
       </Overlay>
     );
   if (s.phase === "dead")

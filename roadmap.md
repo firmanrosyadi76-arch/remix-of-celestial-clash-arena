@@ -4,7 +4,7 @@
 - [x] Progresi sampai Stage 100, boss biasa tiap kelipatan 5, World Boss di 25/50/75/100.
 - [x] Musuh stage tinggi: shield elemen (Stage 15+) dan efek/elit (Stage 30+).
 - [x] Empat World Boss dengan bentuk dan serangan berbeda sesuai referensi.
-- [ ] Layar kemenangan: phase "victory" sudah diset di Stage 100, tapi Hud hanya menangani "menu" dan "dead" — tidak ada layar akhir.
+- [x] Layar kemenangan Stage 100: statistik akhir, waktu penyelesaian, main lagi, dan kembali ke menu.
 - [ ] Arena tematik tiap World Boss dan cuaca arena biasa berubah setelah boss dikalahkan — ARENA_NAMES dan WEATHER_NAMES belum dipakai di mana pun.
 - [ ] Pertahankan revisi Rinnedottir, Anastasya, critical hit, dan boss solid yang sudah dibuat.
-- [ ] Verifikasi alur utama di desktop/ponsel lewat preview, lalu simpan perubahan.
+- [x] Verifikasi layar kemenangan, main lagi, dan kembali ke menu di desktop/ponsel lewat preview.

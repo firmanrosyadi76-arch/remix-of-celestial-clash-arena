@@ -6,6 +6,7 @@ export interface Hud {
   hp: number;
   maxHp: number;
   wave: number;
+  time: number;
   left: number;
   kills: number;
   active: number;
@@ -24,6 +25,7 @@ export const useHud = create<Hud>(() => ({
   hp: BASE_HP,
   maxHp: BASE_HP,
   wave: 1,
+  time: 0,
   left: 0,
   kills: 0,
   active: 0,
