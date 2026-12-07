@@ -1032,8 +1032,16 @@ function gilgamesh(): HeroView {
 
   return {
     root: r.root,
-    update(g, a, emit) {
-      walkPose(r, a, 0.15, 0.20);
+        update(g, a, emit) {
+      // Cek apakah Gilgamesh sedang berada di atas (Gate of Babylon Y≈5, Enuma Elish Y≈14, atau melayang tinggi)
+      const inAir = !!g.gate || !!g.ea || g.p.y > 1.8;
+
+      // Di atas: ayunan sangat pelan & tenang (0.08, 0.04) seperti awal.
+      // Di bawah: ayunan aktif normal seperti karakter lain (0.40, 0.35).
+      const legSwing = inAir ? 0.08 : 0.40;
+      const armSwing = inAir ? 0.04 : 0.35;
+      walkPose(r, a, legSwing, armSwing);
+
       // Pijakan Vimana berputar halus & mengambang
       vim.rotation.y = a.t * 0.6;
       vim.scale.setScalar(1 + Math.sin(a.t * 3) * 0.04);
@@ -1042,6 +1050,7 @@ function gilgamesh(): HeroView {
       const e = g.ea;
       ea.visible = !!e;
       if (e) {
+        // Enuma Elish: fokus memegang dan mengarahkan Ea di langit
         const T1 = 0.5, T2 = 1.8;
         if (e.t < T1) {
           r.armR.rotation.set(-1.4, 0, -0.1);
@@ -1062,7 +1071,7 @@ function gilgamesh(): HeroView {
         glow.scale.setScalar(e.t < T1 ? 1.2 : 2.6);
         if (Math.random() < 0.7) emit(4, g.p.x, g.p.y + 1.8, g.p.z, 2, 3, 0, 0.35, 0.25);
       } else if (g.gate) {
-        // Gate of Babylon pose
+        // Gate of Babylon: kedua tangan membentang megah di udara seperti awal
         r.armR.rotation.set(-0.95, 0, -0.7);
         r.armL.rotation.set(-0.95, 0, 0.7);
         r.head.rotation.x = -0.15;
@@ -1073,17 +1082,18 @@ function gilgamesh(): HeroView {
         r.head.rotation.y = 0.05;
         if (Math.random() < 0.4) emit(1, g.p.x + Math.sin(g.p.yaw) * 0.7, g.p.y + 1.5, g.p.z + Math.cos(g.p.yaw) * 0.7, 1, 1.5, 0, 0.3, 0.2);
       } else {
-        // Pose angkuh santai melayang di atas Vimana
-        const sw = Math.sin(a.t * 1.8) * 0.04;
-        r.armR.rotation.set(0.12 + sw, 0, -0.18);
-        r.armL.rotation.set(0.15 - sw, 0, 0.22);
+        // Di bawah: jika sedang diam (a.mv < 0.08), gunakan pose santai di atas Vimana.
+        // Jika sedang berjalan di bawah, walkPose di atas akan mengayunkan tangan secara alami.
+        if (a.mv < 0.08) {
+          const sw = Math.sin(a.t * 1.8) * 0.04;
+          r.armR.rotation.set(0.12 + sw, 0, -0.18);
+          r.armL.rotation.set(0.15 - sw, 0, 0.22);
+        }
         r.head.rotation.set(-0.06, Math.sin(a.t * 0.9) * 0.08, 0);
         r.body.position.y += Math.sin(a.t * 1.6) * 0.03;
       }
       if (Math.random() < 0.2) emit(1, g.p.x + (Math.random() - 0.5) * 1.2, g.p.y + 0.1, g.p.z + (Math.random() - 0.5) * 1.2, 1, 0.5, -0.4, 0.8, 0.14);
     },
-  };
-}
 
 export function buildHeroes(): HeroView[] {
   const all = [anastasya(), rinnedottir(), capitano(), pierro(), gilgamesh()];
