@@ -13,7 +13,22 @@ export const ANA_E = { dur: 15, freezeAll: 3.5, auraR: 6, auraFreeze: 0.6, lance
 /** Il Capitano: aerial combo damage while flying and the aimed recast plunge. */
 export const CAP_E = { dur: 10, air: [215, 190, 240, 380], plunge: 780, plungeR: 8, plungeTime: 0.6 };
 /** Three huge monoliths stand for five seconds, then explode into a wide field of long obsidian spikes. Total impact damage stays 3,360. */
-export const CAP_Q = { count: 3, fall: 0.7, stand: 5, scale: 3, dmg: 1120, impactR: 7.5, quake: 420, spikeDur: 5, spikeTick: 0.5, spikeDmg: 140, spikeR: 9.5, spikeScale: 1.9 };
+export const CAP_Q = {
+  count: 3,          // Jumlah 3 monolith yang turun
+  fall: 0.7,         // Waktu jatuh (0.7 detik)
+  stand: 3,          // Menancap selama 3 detik sebelum pecah
+  scale: 2,          // Skala ukuran pilar
+  fallDmg: 180,      // Damage saat menghantam tanah
+  dmg: 1120,         // Damage saat pecah meledak
+  impactR: 7.5,      // Radius ledakan
+  quake: 420,
+  spikeDur: 5,       // Duri aktif di tanah selama 5 detik
+  spikeTick: 0.5,    // Damage per 0.5 detik
+  spikeDmg: 140,
+  spikeR: 9.5,       // Radius lingkaran duri
+  spikeScale: 1.9,
+};
+
 /** Pierro's E: the visible singularity, pull radius and damaging centre all use this expanded reach. */
 export const VOID_E = { dur: 6, r: 9.5, damageR: 8.5, pull: 9, tick: 0.5, dmg: 24 };
 /** Holy covenant survives hero switching; all heroes share its healing and critical bonuses. */
