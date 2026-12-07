@@ -30,6 +30,40 @@ export function criticalHit(base: number, buffed: boolean, roll: number) {
 }
 /** Pegasus cycles between diving, a feather tempest and sun beams; expiry always triggers a nova. */
 export const PEGASUS = { dur: 14, rise: 0.8, dive: 0.75, high: 7.5, back: 5, dmg: 540, r: 5, entry: 320, entryR: 8, radiance: 1.1, beams: 6, beamDmg: 440, beamR: 2.6, tempest: 380, tempestR: 8, nova: 900, novaR: 12 };
+/** Gilgamesh basic attack: three golden swords from mini portals per 0.4 s volley. */
+export const GIL_ATK = { swords: 3, dmg: 120, interval: 0.4, speed: 34 };
+/** Gate of Babylon: 100 dome portals fire 200 weapons over 8 s. Cooldown counts after the barrage ends. */
+export const GIL_E = { portals: 100, weapons: 200, dur: 8, cd: 5, dmg: 150, hitR: 1.7, rMin: 18, rMax: 25, yMin: 4, yMax: 16, spacing: 3.5, speed: 42, hover: 5, stuck: 0.7 };
+export const GIL_E_CD = GIL_E.dur + GIL_E.cd;
+/** Chains of Enkidu: 10 chains, hard stun 5 s (bosses too), shields off, +25% damage taken; visuals fade out by 8 s. */
+export const GIL_R = { chains: 10, bind: 5, fade: 8, r: 7, vuln: 0.25, dmgMin: 300, dmgMax: 500 };
+/** Enuma Elish: rise, 0.5 s slow motion, Ea spins up, then a 20,000 arena-wide detonation. */
+export const GIL_Q = { nuke: 20000, rise: 0.5, spin: 1.3, strike: 0.6, slow: 0.5, slowScale: 0.3, height: 14 };
+/** Damage multiplier from Divine Punishment. */
+export function divinePunishment(base: number, marked: boolean) {
+  return marked ? base * (1 + GIL_R.vuln) : base;
+}
+/** Shields only absorb when the target is not bound by Enkidu. */
+export function shieldActive(shield: number, bound: boolean) {
+  return shield > 0 && !bound;
+}
+/**
+ * 100 portal positions on a golden dome around the arena: horizontal radius rMin..rMax,
+ * height yMin..yMax, never closer than `spacing` to each other.
+ */
+export function babylonPortals(rng: () => number = Math.random) {
+  const out: { x: number; y: number; z: number }[] = [];
+  let tries = 0;
+  while (out.length < GIL_E.portals && tries < 20000) {
+    tries++;
+    const a = rng() * Math.PI * 2;
+    const r = GIL_E.rMin + rng() * (GIL_E.rMax - GIL_E.rMin);
+    const y = GIL_E.yMin + rng() * (GIL_E.yMax - GIL_E.yMin);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (out.every((q) => (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2 >= GIL_E.spacing ** 2)) out.push({ x, y, z });
+  }
+  return out;
+}
 /** Seconds a floating damage number stays on screen. */
 export const DMG_NUM_LIFE = 0.9;
 
@@ -40,12 +74,16 @@ export interface HeroDef {
   qName: string;
   eCd: number;
   qCd: number;
+  /** Optional second skill on R (only Gilgamesh). */
+  rName?: string;
+  rCd?: number;
 }
 export const HEROES: readonly HeroDef[] = [
   { name: "Anastasya", element: "Cryo", eName: "Tombak Es", qName: "Cryo Burst", eCd: 16, qCd: 20 },
   { name: "Rinnedottir", element: "Holy", eName: "Covenant Suci", qName: "Pegasus", eCd: 14, qCd: 22 },
   { name: "Il Capitano", element: "Obsidian", eName: "Obsidian Flight", qName: "Gunung Es", eCd: 10, qCd: 14 },
   { name: "Pierro", element: "Electro", eName: "Pusaran", qName: "Domain Badai", eCd: 14, qCd: 22 },
+  { name: "Gilgamesh", element: "Sovereign", eName: "Gate of Babylon", qName: "Enuma Elish", eCd: GIL_E_CD, qCd: 15, rName: "Chains of Enkidu", rCd: 7 },
 ];
 
 /** Permanent team buffs after killing `k` bosses. */

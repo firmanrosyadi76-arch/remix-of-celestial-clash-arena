@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
-import { Heart, Mountain, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from "lucide-react";
+import { Crown, Heart, Link2, Mountain, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from "lucide-react";
 import { useHud } from "./store";
-import { DASH, FINAL_STAGE, HEROES, SWITCH_CD, RIN_E } from "./rules";
+import { DASH, FINAL_STAGE, GIL_R, HEROES, SWITCH_CD, RIN_E } from "./rules";
 import { held, input, joy } from "./input";
 import { initAudio } from "./audio";
 import { begin, toMenu } from "./Game";
@@ -12,6 +12,7 @@ const LOOK: { icon: LucideIcon; text: string; ring: string; bg: string }[] = [
   { icon: Sun, text: "text-holy", ring: "border-holy", bg: "bg-holy" },
   { icon: Mountain, text: "text-obsidian", ring: "border-obsidian", bg: "bg-obsidian" },
   { icon: Zap, text: "text-electro", ring: "border-electro", bg: "bg-electro" },
+  { icon: Crown, text: "text-holy", ring: "border-holy shadow-[0_0_14px_var(--color-holy)]", bg: "bg-holy" },
 ];
 const JOY_R = 46;
 
@@ -153,7 +154,7 @@ export function Hud() {
 
   if (s.phase === "menu")
     return (
-      <Overlay title="Skyfrost Arena" sub="Empat pahlawan · satu arena langit" cta="MULAI">
+      <Overlay title="Skyfrost Arena" sub="Lima pahlawan · satu arena langit" cta="MULAI">
         <div className="grid max-w-md grid-cols-2 gap-2 text-left text-sm">
           {HEROES.map((h, i) => {
             const L = LOOK[i]!;
@@ -254,9 +255,11 @@ export function Hud() {
         </p>
       </div>
 
-      {(s.covenant > 0 || s.pegasus > 0) && (
+      {(s.covenant > 0 || s.pegasus > 0 || s.gate > 0 || s.bound > 0) && (
         <div className="absolute top-[5.3rem] left-3 flex flex-col gap-1 text-[10px] font-bold sm:top-[5.6rem]">
           {s.covenant > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Sparkles className="size-3" /> CR +{RIN_E.critRate * 100}% · CDM +{RIN_E.critDamage * 100}% · {Math.ceil(s.covenant)}s <Heart className="size-3 text-hp" /></span>}
+          {s.gate > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Crown className="size-3" /> Gate of Babylon · {Math.ceil(s.gate)}s</span>}
+          {s.bound > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Link2 className="size-3" /> Divine Punishment +{GIL_R.vuln * 100}% · {Math.ceil(s.bound)}s</span>}
           {s.pegasus > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Sun className="size-3" /> Pegasus · {Math.ceil(s.pegasus)}s</span>}
         </div>
       )}
@@ -314,11 +317,16 @@ export function Hud() {
       <Btn label={`Burst: ${hero.qName}`} hint="Q" size="size-16" pos="right-[5.5rem] bottom-[5.5rem]" ring={L.ring} cd={st.qCd} max={hero.qCd} lit={st.qT > 0} onPress={() => (input.burst = true)}>
         <L.icon className={`size-8 ${L.text}`} />
       </Btn>
+      {hero.rName && (
+        <Btn label={`Skill: ${hero.rName}`} hint="R" size="size-12" pos="right-[10.5rem] bottom-6" ring={L.ring} cd={st.rCd} max={hero.rCd ?? 1} onPress={() => (input.skill2 = true)}>
+          <Link2 className={`size-5 ${L.text}`} />
+        </Btn>
+      )}
       <Btn label="Dash" hint="SPASI" size="size-14" pos="right-3 bottom-[7.25rem]" ring="border-primary-foreground/60" cd={s.dashCd} max={DASH.cd} onPress={() => (input.dash = true)}>
         <Wind className="size-6" />
       </Btn>
-      <p className="absolute right-[10.5rem] bottom-2 hidden text-[10px] text-primary-foreground/75 drop-shadow sm:block">
-        {hero.eName} · {hero.qName}
+      <p className="absolute right-[14rem] bottom-2 hidden text-[10px] text-primary-foreground/75 drop-shadow sm:block">
+        {hero.eName}{hero.rName ? ` · ${hero.rName}` : ""} · {hero.qName}
       </p>
     </div>
   );

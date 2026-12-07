@@ -26,7 +26,7 @@ const DUSK_SPEED = 3;
 /** Floating damage numbers: pooled DOM labels, coloured by the element that dealt the hit. */
 const NUM_SLOTS = 40;
 const NUM_RISE = 1.5;
-const NUM_COLORS = ["var(--color-cryo)", "var(--color-holy)", "var(--color-obsidian)", "var(--color-electro)"];
+const NUM_COLORS = ["var(--color-cryo)", "var(--color-holy)", "var(--color-obsidian)", "var(--color-electro)", "var(--color-boss)"];
 const _proj = new THREE.Vector3();
 
 export function begin() {
@@ -56,7 +56,9 @@ function syncHud() {
     left: g.enemies.length,
     kills: g.kills,
     active: g.active,
-    heroes: g.heroes.map((h) => ({ eCd: h.eCd, qCd: h.qCd, eT: h.eT, qT: h.qT })),
+    heroes: g.heroes.map((h) => ({ eCd: h.eCd, qCd: h.qCd, eT: h.eT, qT: h.qT, rCd: h.rCd })),
+    gate: g.gate?.t ?? 0,
+    bound: g.chains ? Math.max(0, g.chains.t - 3) : 0,
     switchCd: g.switchCd,
     dashCd: g.p.dashCd,
     boss: boss ? { hp: boss.hp, max: boss.maxHp, name: BOSSES[boss.boss]?.name ?? "Boss" } : null,
@@ -205,9 +207,10 @@ export default function GameScreen() {
       keys.add(c);
       if (c === "KeyE") input.skill = true;
       else if (c === "KeyQ") input.burst = true;
+      else if (c === "KeyR") input.skill2 = true;
       else if (c === "Space" || c === "ShiftLeft" || c === "ShiftRight") input.dash = true;
       else if (c === "KeyJ") held.key = true;
-      else if (c >= "Digit1" && c <= "Digit4") input.switchTo = Number(c.slice(5)) - 1;
+      else if (c >= "Digit1" && c <= "Digit5") input.switchTo = Number(c.slice(5)) - 1;
       else if (c === "Enter" && game.phase !== "playing") begin();
       if (c === "Space" || c.startsWith("Arrow")) e.preventDefault();
     };

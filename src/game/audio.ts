@@ -127,6 +127,28 @@ const SOUNDS: Record<string, () => void> = {
     noise(0.3, 0.3, "bandpass", 4000, 800, 4);
     tone(45, 1.5, "sawtooth", 0.35, 25);
   },
+  // Gilgamesh: shimmering portals, ringing steel, the hum of Ea and a sub-bass quake
+  gil_shot: () => {
+    tone(1800, 0.12, "triangle", 0.06, 700);
+    noise(0.12, 0.08, "highpass", 3000, 6000, 1);
+  },
+  gil_hit: () => tone(1250, 0.18, "square", 0.04, 900),
+  gil_gate: () => [523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.9, "sine", 0.1, f * 1.01, i * 0.07)),
+  chain: () => {
+    for (let i = 0; i < 8; i++) tone(1400 + Math.random() * 900, 0.08, "square", 0.04, 1000, i * 0.05);
+    noise(0.5, 0.12, "bandpass", 2500, 900, 3);
+  },
+  ea_spin: () => {
+    tone(220, 2.2, "sawtooth", 0.08, 1800);
+    tone(330, 2.2, "square", 0.04, 2600, 0.1);
+    noise(2.2, 0.1, "bandpass", 800, 6000, 6);
+  },
+  ea_boom: () => {
+    tone(70, 2.4, "sine", 0.5, 24);
+    tone(45, 2.8, "sine", 0.4, 18, 0.05);
+    noise(2.2, 0.45, "lowpass", 900, 60, 1);
+    noise(0.6, 0.25, "highpass", 2000, 400, 1);
+  },
   dash: () => noise(0.18, 0.18, "bandpass", 600, 3000, 2),
   hurt: () => {
     tone(220, 0.2, "sawtooth", 0.2, 90);

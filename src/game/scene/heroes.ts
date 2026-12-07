@@ -862,8 +862,169 @@ function pierro(): HeroView {
   };
 }
 
+// ================================================================ Gilgamesh (King of Heroes)
+/** Ea, the Sword of Rupture: a grip and three hexagonal drums along +Y that spin in opposite directions. */
+function buildEa(parent: THREE.Object3D) {
+  const ea = grp(parent, 0, -0.62, 0);
+  ea.rotation.x = PI;
+  new PB()
+    .add(cyl(0.035, 0.035, 0.3, 6), 0x2a1f14, [0, 0.05, 0])
+    .add(cyl(0.12, 0.12, 0.05, 6), 0xd9a63a, [0, 0.22, 0])
+    .add(gem(0.05, 0.16), 0xff3a2a, [0, -0.15, 0], Z, 1, "glow")
+    .build(ea);
+  const segs: THREE.Group[] = [];
+  for (let i = 0; i < 3; i++) {
+    const sg = grp(ea, 0, 0.42 + i * 0.42, 0);
+    const rr = 0.13 - i * 0.022;
+    const pb = new PB()
+      .add(cyl(rr, rr * 1.08, 0.38, 6), 0x1d1b22, [0, 0, 0])
+      .add(cyl(rr * 1.14, rr * 1.14, 0.04, 6), 0xd9a63a, [0, -0.19, 0])
+      .add(cyl(rr * 1.1, rr * 1.1, 0.03, 6), 0xd9a63a, [0, 0.19, 0]);
+    for (let k = 0; k < 6; k++) {
+      const a = (k * TAU) / 6 + PI / 6;
+      const zig = k % 2 ? 0.35 : -0.35;
+      pb.add(box(0.016, 0.3, 0.012), 0xff2a1a, [Math.sin(a) * rr * 0.93, 0, Math.cos(a) * rr * 0.93], [zig, a, 0], 1, "glow");
+    }
+    pb.build(sg);
+    segs.push(sg);
+  }
+  new PB().aim(cone(0.06, 0.18, 6), 0xd9a63a, [0, 1.62, 0], [0, 1, 0]).build(ea);
+  const glow = glowSprite(0xff2a1a, 2.2, 0.0);
+  glow.position.set(0, 0.85, 0);
+  ea.add(glow);
+  ea.visible = false;
+  return { ea, segs, glow };
+}
+function gilgamesh(): HeroView {
+  const r = makeRig(1.18);
+  const G = 0xe8b844, G2 = 0xc99428, GL = 0xffe9a0, NV = 0x1a1f3d, LINE = 0x22306e, SK = 0xf4dcc4, HAIR = 0xf3cd52, RED = 0xa8141c, RED2 = 0x7a0d14, SIL = 0xd9d4c0;
+  baseBody(r, { skin: SK, leg: G, boot: G2, arm: NV, hand: G, torso: NV, eye: 0xd8141a, w: 1.2 });
+  // ---- head: swept-up golden spikes, red eyes, hanging earrings
+  const hd = new PB()
+    .add(sph(0.168), HAIR, [0, 0.04, -0.035], Z, [1, 0.95, 1])
+    .add(box(0.13, 0.012, 0.01), 0x9a6a20, [0, 0.05, 0.158]);
+  for (let i = 0; i < 9; i++) {
+    const a = -0.9 + (i * 1.8) / 8;
+    hd.aim(cone(0.055, 0.26 + R(i) * 0.08, 5), i % 2 ? HAIR : 0xe2b83e, [Math.sin(a) * 0.1, 0.13, 0.06 + Math.cos(a) * 0.02], [Math.sin(a) * 0.5, 1, -0.9]);
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = -0.8 + (i * 1.6) / 4;
+    hd.aim(cone(0.05, 0.22, 5), HAIR, [Math.sin(a) * 0.14, 0.05, -0.08], [Math.sin(a) * 0.6, 0.7, -1]);
+  }
+  hd.aim(cone(0.035, 0.14, 4), HAIR, [0.06, 0.12, 0.15], [0.2, -0.4, 1]);
+  for (const s of [1, -1]) hd.add(sph(0.022, 5, 4), SK, [s * 0.165, -0.01, 0]).add(cyl(0.006, 0.006, 0.05, 4), G, [s * 0.17, -0.06, 0]).add(oct(0.02), GL, [s * 0.17, -0.1, 0], Z, 1, "glow");
+  hd.build(r.head);
+  // ---- cuirass with navy lines and glowing crimson command glyphs
+  const ch = new PB()
+    .add(cyl(0.16, 0.13, 0.4, 8), G, [0, 0.27, 0.005], Z, [1.08, 1, 0.82])
+    .add(box(0.3, 0.012, 0.012), LINE, [0, 0.36, 0.128], [0, 0, 0.12])
+    .add(box(0.3, 0.012, 0.012), LINE, [0, 0.36, 0.128], [0, 0, -0.12])
+    .add(box(0.012, 0.36, 0.012), LINE, [0, 0.24, 0.13])
+    .add(tor(0.09, 0.008, PI, 10), LINE, [0, 0.27, 0.124], [0, 0, PI])
+    .add(cyl(0.165, 0.17, 0.06, 8), G2, [0, 0.06, 0], Z, [1, 1, 0.8])
+    .add(gem(0.04, 0.12), RED, [0, 0.06, 0.14]);
+  for (const [x, y, rz] of [[0.05, 0.4, 0.5], [-0.05, 0.4, -0.5], [0.07, 0.3, -0.3], [-0.07, 0.3, 0.3], [0, 0.18, 0], [0.04, 0.14, 0.8], [-0.04, 0.14, -0.8]] as const)
+    ch.add(box(0.012, 0.06, 0.006), 0xff2a1a, [x, y, 0.137], [0, 0, rz], 1, "glow");
+  // pauldrons: big curved gold plates with sharp edges
+  for (const s of [1, -1]) {
+    ch.add(sph(0.14, 10, 8), G, [s * 0.25, 0.45, 0], Z, [1.15, 0.8, 1.1])
+      .add(tor(0.13, 0.014, PI, 12), G2, [s * 0.27, 0.38, 0], [PI / 2, 0, s > 0 ? 0 : PI], [1.2, 1, 1])
+      .aim(shard(0.08, 0.2), G, [s * 0.36, 0.42, -0.04], [s, -0.3, -0.4]);
+  }
+  ch.build(r.torso);
+  // ---- faulds and the carmine war cloth hanging from the back of the waist
+  const sk = new PB()
+    .add(tube(0.17, 0.25, 0.36, 1.1), G, [0, -0.17, 0], Z, [1, 1, 0.8])
+    .add(box(0.12, 0.5, 0.02), G2, [0, -0.3, 0.17])
+    .add(box(0.01, 0.44, 0.024), LINE, [0, -0.3, 0.17]);
+  for (let i = 0; i < 3; i++) sk.add(gem(0.012, 0.03), 0x1a2050, [0, -0.2 - i * 0.12, 0.183]);
+  for (let i = 0; i < 6; i++) {
+    const a = PI - 1.25 + (i * 2.5) / 5;
+    sk.aim(crystal(0.14, 0.95 + R(i + 3) * 0.2, 4, 0.5, 0.15), i % 2 ? RED : RED2, [Math.sin(a) * 0.22, -0.05, Math.cos(a) * 0.17], [Math.sin(a) * 0.35, -1, Math.cos(a) * 0.35]);
+  }
+  for (const s of [1, -1]) sk.aim(crystal(0.12, 0.85, 4, 0.5, 0.15), RED, [s * 0.2, -0.05, 0.04], [s * 0.45, -1, 0.05]);
+  sk.add(tor(0.05, 0.016, TAU, 10), G, [0, -0.06, -0.19], [0, 0, 0]).add(gem(0.03, 0.08), G, [0, -0.13, -0.2]);
+  sk.build(r.hips);
+  // ---- greaves with knee spikes
+  for (const leg of [r.legL, r.legR])
+    new PB()
+      .add(cyl(0.085, 0.07, 0.42, 7), G, [0, -0.64, 0])
+      .add(box(0.012, 0.36, 0.01), LINE, [0, -0.64, 0.085])
+      .aim(shard(0.07, 0.18), G, [0, -0.4, 0.07], [0, 0.5, 1])
+      .add(box(0.12, 0.06, 0.24), G2, [0, -0.88, 0.05])
+      .aim(cone(0.05, 0.14, 4), G, [0, -0.88, 0.18], [0, 0, 1])
+      .build(leg);
+  // ---- gauntlets; Enkidu wound around the left arm
+  for (const arm of [r.armL, r.armR])
+    new PB()
+      .add(cyl(0.065, 0.055, 0.26, 7), G, [0, -0.44, 0])
+      .add(cyl(0.07, 0.07, 0.03, 7), G2, [0, -0.31, 0])
+      .add(box(0.012, 0.2, 0.01), LINE, [0, -0.45, 0.064])
+      .build(arm);
+  const chain = new PB();
+  for (let i = 0; i < 14; i++) {
+    const a = i * 0.95, y = -0.08 - i * 0.034;
+    chain.add(tor(0.022, 0.006, TAU, 8), i % 2 ? SIL : GL, [Math.sin(a) * 0.06, y, Math.cos(a) * 0.06], [i % 2 ? PI / 2 : 0, a, 0]);
+  }
+  chain.add(tor(0.022, 0.006, TAU, 8), SIL, [0.05, -0.58, 0.02], [PI / 2, 0, 0]).aim(cone(0.02, 0.06, 4), GL, [0.05, -0.64, 0.02], [0, -1, 0], 1, "glow");
+  chain.build(r.armL);
+  // ---- Vimana footing: concentric golden ripples under his feet
+  const vim = grp(r.root, 0, 0, 0);
+  const vb = new PB();
+  for (let i = 0; i < 3; i++) vb.add(tor(0.4 + i * 0.22, 0.012, TAU, 32), i === 1 ? GL : G, [0, 0, 0], [PI / 2, 0, 0], 1, "glow");
+  vb.build(vim);
+  const vglow = glowSprite(0xffd866, 2.4, 0.35);
+  vglow.position.y = 0.05;
+  vim.add(vglow);
+  const { ea, segs, glow } = buildEa(r.armR);
+  const aura = glowSprite(0xffd866, 2.6, 0.18);
+  aura.position.y = 1.2;
+  r.root.add(aura);
+  return {
+    root: r.root,
+    update(g, a, emit) {
+      walkPose(r, a, 0.35, 0.25);
+      // arrogant float: legs barely move, a light sway
+      r.body.position.y += Math.sin(a.t * 1.6) * 0.03;
+      vim.rotation.y = a.t * 0.6;
+      vim.position.y = -0.02 - g.p.y * 0.0;
+      vim.scale.setScalar(1 + Math.sin(a.t * 3) * 0.04);
+      const e = g.ea;
+      ea.visible = !!e;
+      if (e) {
+        const T1 = 0.5, T2 = 1.8;
+        if (e.t < T1) r.armR.rotation.set(-1.4, 0, -0.1);
+        else if (e.t < T2) {
+          r.armR.rotation.set(-PI + 0.15, 0, -0.1);
+          r.head.rotation.x = -0.25;
+        } else {
+          r.armR.rotation.set(-0.2, 0, -0.05);
+          r.head.rotation.x = 0.45;
+          r.torso.rotation.x = 0.25;
+        }
+        const sp = e.t < T1 ? 6 : 40;
+        segs.forEach((sg, i) => (sg.rotation.y += a.dt * sp * (i % 2 ? -1 : 1) * (1 + i * 0.3)));
+        glow.material.opacity = e.t < T1 ? e.t / T1 * 0.4 : 0.75 + Math.sin(a.t * 40) * 0.2;
+        glow.scale.setScalar(e.t < T1 ? 1.2 : 2.6);
+        if (Math.random() < 0.7) emit(4, g.p.x, g.p.y + 1.8, g.p.z, 2, 3, 0, 0.35, 0.25);
+      } else if (a.k >= 0 || a.cast > 0) {
+        // hands-free: he only points at the target
+        r.armR.rotation.set(-1.45, 0, -0.12);
+        if (Math.random() < 0.4) emit(1, g.p.x + Math.sin(g.p.yaw) * 0.7, g.p.y + 1.5, g.p.z + Math.cos(g.p.yaw) * 0.7, 1, 1.5, 0, 0.3, 0.2);
+      }
+      if (g.gate) {
+        r.armL.rotation.set(-0.3, 0, 0.9);
+        r.armR.rotation.set(-0.3, 0, -0.9);
+        r.head.rotation.x = -0.15;
+      }
+      aura.material.opacity = g.gate || e ? 0.4 : 0.18;
+      if (Math.random() < 0.2) emit(1, g.p.x + (Math.random() - 0.5) * 1.2, g.p.y + 0.1, g.p.z + (Math.random() - 0.5) * 1.2, 1, 0.5, -0.4, 0.8, 0.14);
+    },
+  };
+}
+
 export function buildHeroes(): HeroView[] {
-  const all = [anastasya(), rinnedottir(), capitano(), pierro()];
+  const all = [anastasya(), rinnedottir(), capitano(), pierro(), gilgamesh()];
   for (const h of all) outline(h.root);
   return all;
 }

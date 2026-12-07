@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FX, type Fx, type Game } from "../engine";
-import { CAP_Q, PEGASUS } from "../rules";
+import { CAP_Q, GIL_E, GIL_Q, GIL_R, PEGASUS } from "../rules";
 import { PALETTE, PB, box, cone, crystal, cyl, gem, glowSprite, mats, outline, shard, sph, tor, type V3 } from "./builders";
 import { addLance, buildHeroes, type Anim } from "./heroes";
 import { batGeo, bruteGeo, buildBosses, shamanGeo, type BossRig } from "./bosses";
@@ -374,6 +374,33 @@ export function createEntities() {
   for (let i = 0; i < 4; i++) bigGeo.aim(shard(0.12, 0.8), 0x9fd4ff, [0, 0, -2.2], [Math.cos(i * PI / 2) * 0.7, Math.sin(i * PI / 2) * 0.7, -1], 1, "glow");
   const bigArrows = inst(bigGeo.geometry("glow")!, m.glow, 24);
   const orbs = inst(new PB().add(sph(0.32, 8, 6), 0xffe28a, Z, Z, 1, "glow").add(sph(0.18, 6, 5), 0xffffff, Z, Z, 1, "glow").add(tor(0.45, 0.02, TAU, 14), 0xffd24a, Z, Z, 1, "glow").geometry("glow")!, m.glow, 32);
+  // ---- Gilgamesh: treasury weapons (all built along +Z), golden portals and Enkidu chains
+  const GOLD = 0xffd257, PALE = 0xfff4c8, DEEP = 0xd99a2a;
+  const weaponGeos = [
+    // golden broadsword
+    new PB().add(box(0.2, 0.04, 1.5), PALE, [0, 0, 0.55]).aim(shard(0.2, 0.35, 0.3), PALE, [0, 0, 1.3], [0, 0, 1]).add(box(0.06, 0.06, 1.4), GOLD, [0, 0, 0.55]).add(box(0.55, 0.08, 0.08), GOLD, [0, 0, -0.22]).add(cyl(0.035, 0.035, 0.4, 5), DEEP, [0, 0, -0.45], [PI / 2, 0, 0]).add(oct(0.07), 0xff4a3a, [0, 0, -0.68]),
+    // divine lance
+    new PB().add(cyl(0.035, 0.035, 2.2, 5), GOLD, [0, 0, 0], [PI / 2, 0, 0]).aim(crystal(0.12, 0.7, 4, 0.2), PALE, [0, 0, 1.05], [0, 0, 1]).add(tor(0.12, 0.02, TAU, 10), DEEP, [0, 0, 1.0]).aim(shard(0.12, 0.3), GOLD, [0, 0, 1.05], [0.7, 0, -1]).aim(shard(0.12, 0.3), GOLD, [0, 0, 1.05], [-0.7, 0, -1]),
+    // curved scimitar
+    (() => {
+      const b = new PB().add(cyl(0.035, 0.035, 0.4, 5), DEEP, [0, 0, -0.55], [PI / 2, 0, 0]).add(box(0.4, 0.07, 0.07), GOLD, [0, 0, -0.33]);
+      for (let i = 0; i < 6; i++) b.add(box(0.2 - i * 0.015, 0.035, 0.3), i % 2 ? PALE : 0xffe6a0, [i * i * 0.012, 0, -0.15 + i * 0.27], [0, i * 0.09, 0]);
+      return b;
+    })(),
+    // double-headed axe
+    new PB().add(cyl(0.04, 0.04, 1.8, 5), DEEP, [0, 0, 0], [PI / 2, 0, 0]).add(cyl(0.38, 0.38, 0.05, 12), PALE, [0.25, 0, 0.75], Z, [1, 1, 0.75]).add(cyl(0.38, 0.38, 0.05, 12), PALE, [-0.25, 0, 0.75], Z, [1, 1, 0.75]).add(oct(0.1), GOLD, [0, 0, 0.75]).aim(cone(0.06, 0.3, 4), GOLD, [0, 0, 1.0], [0, 0, 1]),
+  ].map((b) => b.geometry("lit")!);
+  const blades = weaponGeos.map((geo) => inst(geo, m.lit, 64));
+  const goldSwords = inst(weaponGeos[0]!, m.lit, 24);
+  const portalGeo = new PB().add(tor(1, 0.08, TAU, 28), GOLD, Z, Z, 1, "glow").add(tor(0.72, 0.04, TAU, 24), PALE, Z, Z, 1, "glow").add(tor(0.45, 0.03, TAU, 20), GOLD, Z, Z, 1, "glow").geometry("glow")!;
+  const portalDisc = new THREE.CircleGeometry(0.95, 24);
+  const portals = inst(portalGeo, m.glow, 128);
+  const portalCores = inst(portalDisc, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), 128);
+  const linkMat = new THREE.MeshToonMaterial({ color: 0xe8dcb0, gradientMap: m.grad, transparent: true, opacity: 1 });
+  const links = inst(new THREE.TorusGeometry(0.16, 0.045, 5, 10), linkMat, GIL_R.chains * 24);
+  const spearMat = new THREE.MeshBasicMaterial({ color: 0xffd257, transparent: true, opacity: 1 });
+  const spears = inst(new PB().aim(crystal(0.16, 0.8, 4, 0.2), 0xffffff, Z, [0, 0, 1], 1, "glow").aim(shard(0.12, 0.3), 0xffffff, [0, 0, 0.1], [0.8, 0, -1], 1, "glow").aim(shard(0.12, 0.3), 0xffffff, [0, 0, 0.1], [-0.8, 0, -1], 1, "glow").geometry("glow")!, spearMat, GIL_R.chains);
+  const _tg = new THREE.Vector3();
   const crystals = inst(new PB().add(gem(0.22, 0.6), 0x4dff8a, Z, Z, 1, "glow").add(gem(0.1, 0.3), 0xdcffe8, Z, Z, 1, "glow").geometry("glow")!, m.glow, 48);
   // ice block that encases a frozen enemy
   const iceBlocks = inst(new PB().aim(crystal(0.95, 2.3, 6, 0.3), 0xcfeeff, Z, [0, 1, 0], 1, "ice").aim(crystal(0.5, 1.5, 5, 0.3), 0xe6f6ff, [0.45, 0, 0.2], [0.5, 1, 0.2], 1, "ice").aim(crystal(0.45, 1.3, 5, 0.3), 0xe6f6ff, [-0.4, 0, -0.3], [-0.5, 1, -0.3], 1, "ice").aim(crystal(0.4, 1.1, 5, 0.3), 0xbfe6ff, [-0.1, 0, 0.5], [-0.1, 1, 0.6], 1, "ice").geometry("ice")!, m.ice, 48);
@@ -912,6 +939,65 @@ export function createEntities() {
   });
   const thrustGeo = shard(0.22, 1, 0.35);
   thrustGeo.rotateX(PI / 2);
+  // Gilgamesh: a small golden portal that opens and closes beside him
+  pool(FX.GATE, 12, () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(portalGeo, m.glow), new THREE.Mesh(portalDisc, fxMat(0xffc94a, 0.5, true)));
+    return g;
+  }, (ob, f, k, t) => {
+    ob.position.set(f.x, f.y, f.z);
+    ob.rotation.set(0, f.yaw, t * 3);
+    ob.scale.setScalar(f.r * Math.sin(Math.min(1, k * 1.2) * PI) + 0.01);
+    halo(f.x, f.y, f.z, 2.2 * (1 - k), 1, 0.6);
+  });
+  // Enuma Elish: a red-black spatial rupture storm from the sky to the arena
+  pool(FX.RUPTURE, 1, () => {
+    const g = new THREE.Group();
+    const layers: [number, number, number, boolean][] = [[16, 3, 0x150307, false], [13, 2.2, 0xff2a14, true], [9, 1.2, 0xff8a5a, true]];
+    for (const [top, bot, c, add] of layers) {
+      const geo = new THREE.CylinderGeometry(top, bot, 34, 28, 6, true);
+      geo.translate(0, 17, 0);
+      const me = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: swirlTex, color: c, transparent: true, opacity: add ? 0.75 : 0.55, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }));
+      g.add(me);
+    }
+    g.add(swirl(0xff2a14, 18));
+    return g;
+  }, (ob, f, k, t) => {
+    ob.position.set(f.x, 0, f.z);
+    const grow = Math.min(1, f.t / 0.6);
+    ob.scale.set(0.3 + grow * 0.7, grow, 0.3 + grow * 0.7);
+    ob.children.forEach((c, i) => {
+      c.rotation.y = t * (i % 2 ? -5 : 7) * (i + 1) * 0.4;
+      const mt = matOf(c);
+      mt.opacity = (i === 3 ? 0.9 : i === 0 ? 0.55 : 0.75) * Math.min(1, (1 - k) * 3);
+    });
+    ob.children[3]!.position.y = 0.12;
+    halo(f.x, 6, f.z, 26 * (1 - k), 4, 0.6);
+    if (Math.random() < 0.8) {
+      const a = Math.random() * TAU, rr = Math.random() * 10;
+      emit(4, f.x + Math.cos(a) * rr, Math.random() * 14, f.z + Math.sin(a) * rr, 2, 6, 0, 0.5, 0.35);
+    }
+  });
+  const crackGeo = (() => {
+    const cb = new PB();
+    for (let i = 0; i < 18; i++) {
+      let a = (i * TAU) / 18 + Math.sin(i * 7.1) * 0.2, rr = 0.6;
+      while (rr < 22) {
+        const len = 1.2 + ((Math.sin(i * 31 + rr) + 1) * 0.9);
+        const w = 0.22 * (1 - rr / 26);
+        cb.add(new THREE.PlaneGeometry(w, len), 0xffffff, [Math.cos(a) * (rr + len / 2), 0, Math.sin(a) * (rr + len / 2)], [-PI / 2, 0, -a + PI / 2], 1, "glow");
+        rr += len * 0.95;
+        a += Math.sin(i * 3.3 + rr) * 0.18;
+      }
+    }
+    return cb.geometry("glow")!;
+  })();
+  pool(FX.CRACKS, 1, () => new THREE.Mesh(crackGeo, addV(0xff3020)), (ob, f, k) => {
+    ob.position.set(f.x, 0.07, f.z);
+    ob.rotation.y = f.yaw;
+    ob.scale.setScalar(Math.min(1, f.t / 0.25));
+    matOf(ob).opacity = 1 - k * k;
+  });
   pool(FX.THRUST, 4, () => new THREE.Mesh(thrustGeo, fxMat(0xdff3ff)), (ob, f, k) => {
     ob.position.set(f.x, f.y, f.z);
     ob.rotation.y = f.yaw;
@@ -979,7 +1065,7 @@ export function createEntities() {
       h.update(g, anim, emit);
     });
     if (g.phase !== "menu") shadow(p.x, p.z, 0.55 * Math.max(0.4, 1 - p.y * 0.2));
-    if (p.dashT > 0) emit(g.active === 2 ? 2 : g.active === 3 ? 3 : g.active === 1 ? 1 : 0, p.x, p.y + 0.9, p.z, 3, 2, 0, 0.35, 0.3);
+    if (p.dashT > 0) emit(g.active === 2 ? 2 : g.active === 3 ? 3 : g.active === 1 || g.active === 4 ? 1 : 0, p.x, p.y + 0.9, p.z, 3, 2, 0, 0.35, 0.3);
 
     // ---- enemies
     let ns = 0, ng = 0, ni = 0, nbat = 0, nbr = 0, nsh = 0, nshield = 0, nelite = 0;
@@ -987,7 +1073,8 @@ export function createEntities() {
     for (const e of g.enemies) {
       const sc = e.spawnT > 0 ? 1 - e.spawnT / 0.7 : 1;
       const hit = e.hitT > 0;
-      if (e.freezeT > 0) col.setRGB(0.65, 0.95, 1.5);
+      if (e.bindT > 0) col.setRGB(1.55, 1.3, 0.55);
+      else if (e.freezeT > 0) col.setRGB(0.65, 0.95, 1.5);
       else if (hit) col.setRGB(2, 2, 2);
       else if (e.slowT > 0) col.setRGB(0.75, 0.9, 1.25);
       else col.setRGB(1, 1, 1);
@@ -1088,7 +1175,7 @@ export function createEntities() {
     if (goblins.instanceColor) goblins.instanceColor.needsUpdate = true;
 
     // ---- projectiles
-    let na = 0, nb = 0, no = 0;
+    let na = 0, nb = 0, no = 0, nsw = 0;
     for (const pr of g.proj) {
       o.position.set(pr.x, pr.y, pr.z);
       o.rotation.set(0, Math.atan2(pr.vx, pr.vz), pr.kind === 1 ? t * 10 : 0);
@@ -1103,6 +1190,13 @@ export function createEntities() {
         bigArrows.setMatrixAt(nb++, o.matrix);
         if (nb <= 6) halo(pr.x, pr.y, pr.z, 3.4, 0, 0.7);
         emit(0, pr.x, pr.y, pr.z, 2, 1.5, 0, 0.4, 0.3);
+      } else if (pr.kind === 3 && nsw < 24) {
+        _tg.set(pr.x + pr.vx, pr.y, pr.z + pr.vz);
+        o.lookAt(_tg);
+        o.updateMatrix();
+        goldSwords.setMatrixAt(nsw++, o.matrix);
+        if (nsw <= 6) halo(pr.x, pr.y, pr.z, 1.6, 1, 0.55);
+        if (Math.random() < 0.6) emit(1, pr.x, pr.y, pr.z, 1, 0.5, 0, 0.3, 0.2);
       } else if (pr.kind === 2 && no < 32) {
         orbs.setMatrixAt(no++, o.matrix);
         if (no <= 8) halo(pr.x, pr.y, pr.z, 2, 1, 0.6);
@@ -1122,6 +1216,88 @@ export function createEntities() {
         if (Math.random() < 0.4) emit(1, o.position.x, o.position.y, o.position.z, 1, 0.4, 0, 0.4, 0.2);
       }
     }
+    goldSwords.count = nsw;
+    goldSwords.instanceMatrix.needsUpdate = true;
+    // ---- Gilgamesh: dome portals, flying and stuck weapons, Enkidu chains
+    let np = 0;
+    const portal = (x: number, y: number, z: number, tx: number, ty: number, tz: number, s: number) => {
+      if (np >= 128 || s <= 0.01) return;
+      o.position.set(x, y, z);
+      _tg.set(tx, ty, tz);
+      o.lookAt(_tg);
+      o.rotateZ(t * 1.5 + np);
+      o.scale.setScalar(s);
+      o.updateMatrix();
+      portals.setMatrixAt(np, o.matrix);
+      portalCores.setMatrixAt(np++, o.matrix);
+    };
+    const gate = g.gate;
+    if (gate) {
+      const el = GIL_E.dur - gate.t;
+      gate.portals.forEach((q, i) => {
+        const open = Math.min(1, Math.max(0, (el - (i % 20) * 0.02) / 0.4)) * Math.min(1, gate.t / 0.5);
+        portal(q.x, q.y, q.z, gate.fx, 0, gate.fz, 1.05 * open * (1 + Math.sin(t * 6 + i) * 0.05));
+      });
+    }
+    const nbl = [0, 0, 0, 0];
+    for (const b of g.blades) {
+      const im = blades[b.v];
+      const n = nbl[b.v] ?? 0;
+      if (!im || n >= 64) continue;
+      o.position.set(b.x, b.y + (b.t < 0 ? 0.6 : 0), b.z);
+      _tg.set(o.position.x + b.vx, o.position.y + b.vy, o.position.z + b.vz);
+      o.lookAt(_tg);
+      o.scale.setScalar(b.t < 0 ? Math.max(0.01, 1 + b.t / GIL_E.stuck) : 1);
+      o.updateMatrix();
+      im.setMatrixAt(n, o.matrix);
+      nbl[b.v] = n + 1;
+      if (b.t > 0 && Math.random() < 0.3) emit(1, b.x, b.y, b.z, 1, 0.4, 0, 0.3, 0.2);
+    }
+    blades.forEach((im, i) => {
+      im.count = nbl[i] ?? 0;
+      im.instanceMatrix.needsUpdate = true;
+    });
+    let nl = 0, nsp = 0;
+    const chn = g.chains;
+    if (chn) {
+      const el = GIL_R.fade - chn.t;
+      const vis = Math.min(1, chn.t / (GIL_R.fade - GIL_R.bind));
+      linkMat.opacity = spearMat.opacity = vis;
+      for (const an of chn.anchors) {
+        portal(an.x, an.y, an.z, an.ex, 0, an.ez, 0.75 * Math.min(1, el / 0.25) * vis);
+        const shoot = Math.min(1, el / 0.35);
+        const dx = an.ex - an.x, dy = -an.y - 0.4, dz = an.ez - an.z;
+        const len = Math.hypot(dx, dy, dz);
+        const N = Math.min(24, Math.ceil((len * shoot) / 0.27));
+        for (let i = 0; i < N; i++) {
+          if (nl >= GIL_R.chains * 24) break;
+          const u = (i * 0.27) / len;
+          const sag = Math.sin(u * PI) * 0.3 * (1 - shoot * 0.7);
+          o.position.set(an.x + dx * u, an.y + dy * u - sag, an.z + dz * u);
+          _tg.set(an.ex, -0.4, an.ez);
+          o.lookAt(_tg);
+          o.rotateY(PI / 2);
+          o.rotateX(i % 2 ? PI / 2 : 0);
+          o.scale.setScalar(1);
+          o.updateMatrix();
+          links.setMatrixAt(nl++, o.matrix);
+        }
+        if (nsp < GIL_R.chains) {
+          const u = Math.min(shoot, 1);
+          o.position.set(an.x + dx * u, an.y + dy * u + 0.3, an.z + dz * u);
+          _tg.set(o.position.x + dx, o.position.y + dy, o.position.z + dz);
+          o.lookAt(_tg);
+          o.scale.setScalar(1.2);
+          o.updateMatrix();
+          spears.setMatrixAt(nsp++, o.matrix);
+          if (el < 0.5 && el + dt >= 0.35) emit(1, an.ex, 0.2, an.ez, 10, 5);
+        }
+      }
+    }
+    links.count = nl;
+    spears.count = nsp;
+    portals.count = portalCores.count = np;
+    links.instanceMatrix.needsUpdate = spears.instanceMatrix.needsUpdate = portals.instanceMatrix.needsUpdate = portalCores.instanceMatrix.needsUpdate = true;
     arrows.count = na;
     bigArrows.count = nb;
     orbs.count = no;

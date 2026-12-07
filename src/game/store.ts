@@ -10,7 +10,9 @@ export interface Hud {
   left: number;
   kills: number;
   active: number;
-  heroes: { eCd: number; qCd: number; eT: number; qT: number }[];
+  heroes: { eCd: number; qCd: number; eT: number; qT: number; rCd: number }[];
+  gate: number;
+  bound: number;
   switchCd: number;
   dashCd: number;
   boss: { hp: number; max: number; name: string } | null;
@@ -29,7 +31,9 @@ export const useHud = create<Hud>(() => ({
   left: 0,
   kills: 0,
   active: 0,
-  heroes: [0, 1, 2, 3].map(() => ({ eCd: 0, qCd: 0, eT: 0, qT: 0 })),
+  heroes: [0, 1, 2, 3, 4].map(() => ({ eCd: 0, qCd: 0, eT: 0, qT: 0, rCd: 0 })),
+  gate: 0,
+  bound: 0,
   switchCd: 0,
   dashCd: 0,
   boss: null,

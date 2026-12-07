@@ -13,6 +13,13 @@ import {
   BASE_HP,
   DASH,
   ENEMY_STATS,
+  GIL_ATK,
+  GIL_E,
+  GIL_Q,
+  GIL_R,
+  babylonPortals,
+  divinePunishment,
+  shieldActive,
   FINAL_STAGE,
   HEROES,
   MOVE_SPEED,
@@ -51,6 +58,10 @@ export const FX = {
   LASER: 19,
   FEATHERS: 20,
   ERUPTION: 21,
+  /** Gilgamesh: mini golden portal, Ea rupture vortex, arena cracks */
+  GATE: 22,
+  RUPTURE: 23,
+  CRACKS: 24,
 } as const;
 /** palette index: 0 ice, 1 gold, 2 obsidian, 3 violet, 4 red, 5 green, 6 white */
 export interface Fx {
@@ -92,6 +103,10 @@ export interface Enemy {
   speed: number;
   slowT: number;
   freezeT: number;
+  /** Chains of Enkidu: hard stun that also holds bosses, shields are bypassed */
+  bindT: number;
+  /** Divine Punishment: +25% damage taken */
+  vulnT: number;
   hitT: number;
   wind: number;
   atkCd: number;
@@ -100,7 +115,7 @@ export interface Enemy {
   dead: boolean;
 }
 export interface Proj {
-  kind: 0 | 1 | 2; // arrow, giant arrow, holy orb
+  kind: 0 | 1 | 2 | 3; // arrow, giant arrow, holy orb, golden sword
   x: number;
   y: number;
   z: number;
@@ -153,6 +168,7 @@ export interface HeroState {
   qCd: number;
   eT: number;
   qT: number;
+  rCd: number;
 }
 export interface Input {
   mx: number;
@@ -163,6 +179,8 @@ export interface Input {
   burst: boolean;
   dash: boolean;
   switchTo: number;
+  /** R: second skill (Gilgamesh) */
+  skill2?: boolean;
 }
 export interface Puff {
   c: number;
@@ -202,6 +220,40 @@ export interface Peg {
   tx: number;
   tz: number;
 }
+/** A Gate of Babylon weapon: flies from a portal, then sticks in the ground for a moment. */
+export interface Blade {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** flight seconds left; below 0 it is stuck in the ground */
+  t: number;
+  /** 0 broadsword, 1 lance, 2 scimitar, 3 axe */
+  v: number;
+}
+export interface Gate {
+  t: number;
+  fired: number;
+  acc: number;
+  portals: { x: number; y: number; z: number }[];
+  fx: number;
+  fz: number;
+}
+export interface Chains {
+  x: number;
+  z: number;
+  t: number;
+  anchors: { x: number; y: number; z: number; ex: number; ez: number }[];
+}
+export interface Ea {
+  /** real seconds since cast */
+  t: number;
+  x: number;
+  z: number;
+  boom: boolean;
+}
 export interface Game {
   phase: "menu" | "playing" | "dead" | "victory";
   time: number;
@@ -238,6 +290,12 @@ export interface Game {
   /** ground hazards that keep damaging enemies inside them (Capitano's obsidian spikes) */
   zones: { x: number; z: number; r: number; t: number; tick: number }[];
   nums: DmgNum[];
+  gate: Gate | null;
+  blades: Blade[];
+  chains: Chains | null;
+  ea: Ea | null;
+  /** real seconds of cinematic slow motion left */
+  slowmo: number;
   nextId: number;
 }
 
@@ -253,7 +311,7 @@ export function createGame(): Game {
     kills: 0,
     active: 0,
     switchCd: 0,
-    heroes: HEROES.map(() => ({ eCd: 0, qCd: 0, eT: 0, qT: 0 })),
+    heroes: HEROES.map(() => ({ eCd: 0, qCd: 0, eT: 0, qT: 0, rCd: 0 })),
     enemies: [],
     proj: [],
     fx: [],
@@ -276,6 +334,11 @@ export function createGame(): Game {
     peg: null,
     zones: [],
     nums: [],
+    gate: null,
+    blades: [],
+    chains: null,
+    ea: null,
+    slowmo: 0,
     nextId: 1,
   };
 }
@@ -327,10 +390,10 @@ interface HitOpt {
 function damage(g: Game, e: Enemy, base: number, o: HitOpt = {}) {
   if (e.dead || e.spawnT > 0) return;
   const asc = ascension(g.bossKills);
-  const hit = criticalHit(base * asc.dmgMul * (0.9 + rnd() * 0.2), g.orbsT > 0, rnd());
+  const hit = criticalHit(divinePunishment(base * asc.dmgMul * (0.9 + rnd() * 0.2), e.vulnT > 0), g.orbsT > 0, rnd());
   let d = hit.damage;
   let shown = d;
-  if (e.shield > 0) {
+  if (shieldActive(e.shield, e.bindT > 0)) {
     const before = e.shield;
     const absorbed = shieldDamage(d, o.c ?? 6, e.shieldEl);
     e.shield = Math.max(0, before - absorbed);
@@ -475,6 +538,12 @@ function doAttack(g: Game) {
   const sin = () => Math.sin(p.yaw);
   const cos = () => Math.cos(p.yaw);
   let dur = 0.4;
+  if (g.active === 4) {
+    gilVolley(g);
+    p.atkT = p.atkDur = GIL_ATK.interval;
+    p.comboT = 0;
+    return;
+  }
   if (g.active === 0) {
     if (h.eT > 0) {
       // ice lance: 4-step aerial thrust combo
@@ -598,6 +667,144 @@ function doAttack(g: Game) {
   p.atkStep = (s + 1) % 4;
 }
 
+// ---------------------------------------------------------------- Gilgamesh
+/** Three mini portals open beside him in turn and fire homing golden swords. */
+function gilVolley(g: Game) {
+  const p = g.p;
+  const t = nearest(g, p.x, p.z, 22);
+  for (let i = 0; i < GIL_ATK.swords; i++) {
+    sched(g, i * 0.11, () => {
+      const side = i === 0 ? 1 : i === 1 ? -1 : 0;
+      const cx = Math.cos(p.yaw), sx = Math.sin(p.yaw);
+      const ox = p.x + cx * side * 1.3 - sx * 0.6;
+      const oz = p.z - sx * side * 1.3 - cx * 0.6;
+      const oy = p.y + (side === 0 ? 2.9 : 2);
+      const tx = t && !t.dead ? t.x : p.x + sx * 14;
+      const tz = t && !t.dead ? t.z : p.z + cx * 14;
+      const l = Math.hypot(tx - ox, tz - oz) || 1;
+      const yaw = Math.atan2(tx - ox, tz - oz);
+      addFx(g, FX.GATE, ox, oy, oz, 0.5, 0.55, yaw, 1);
+      g.proj.push({ kind: 3, x: ox, y: oy, z: oz, vx: ((tx - ox) / l) * GIL_ATK.speed, vz: ((tz - oz) / l) * GIL_ATK.speed, life: 1.1, dmg: GIL_ATK.dmg, pierce: false, r: 0.55, hit: [], home: t && !t.dead ? t : null });
+      sfx(g, "gil_shot");
+    });
+  }
+}
+function gilFocus(g: Game) {
+  const boss = g.enemies.find((e) => e.kind === 2 && !e.dead);
+  if (boss) return { x: boss.x, z: boss.z, e: boss as Enemy | null };
+  const t = nearest(g, g.p.x, g.p.z, 40);
+  return t ? { x: t.x, z: t.z, e: t as Enemy | null } : { ...aimPoint(g, 8), e: null as Enemy | null };
+}
+function gilChains(g: Game) {
+  const p = g.p;
+  const h = g.heroes[g.active];
+  if (!h) return;
+  h.rCd = HEROES[4]?.rCd ?? 7;
+  p.castT = 0.5;
+  const f = gilFocus(g);
+  const anchors: Chains["anchors"] = [];
+  for (let i = 0; i < GIL_R.chains; i++) {
+    const a = (i * Math.PI * 2) / GIL_R.chains + rnd() * 0.3;
+    const rr = 6 + rnd() * 2.5;
+    const reach = (f.e?.r ?? 0.8) * 0.9;
+    anchors.push({ x: f.x + Math.cos(a) * rr, y: 3 + rnd() * 4, z: f.z + Math.sin(a) * rr, ex: f.x + Math.cos(a) * reach, ez: f.z + Math.sin(a) * reach });
+  }
+  g.chains = { x: f.x, z: f.z, t: GIL_R.fade, anchors };
+  for (const e of g.enemies) {
+    if (e.dead || e.spawnT > 0) continue;
+    if (e !== f.e && d2(f.x, f.z, e.x, e.z) > (GIL_R.r + e.r) ** 2) continue;
+    e.bindT = GIL_R.bind;
+    e.vulnT = GIL_R.bind;
+    e.wind = 0;
+    damage(g, e, GIL_R.dmgMin + rnd() * (GIL_R.dmgMax - GIL_R.dmgMin), { c: 1 });
+  }
+  addFx(g, FX.RING, f.x, 0.1, f.z, 0.8, GIL_R.r, 0, 1);
+  addFx(g, FX.SIGIL, f.x, 0, f.z, GIL_R.bind, GIL_R.r * 0.8, 0, 1);
+  puff(g, 1, f.x, 1, f.z, 50, 9);
+  g.shake = Math.max(g.shake, 0.5);
+  g.banner = { text: "Divine Punishment", t: 1.4 };
+  sfx(g, "chain");
+}
+function gilUpdate(g: Game, dt: number, real: number) {
+  const gate = g.gate;
+  if (gate) {
+    gate.t -= dt;
+    const f = gilFocus(g);
+    gate.fx += (f.x - gate.fx) * (1 - Math.exp(-4 * dt));
+    gate.fz += (f.z - gate.fz) * (1 - Math.exp(-4 * dt));
+    gate.acc += dt * (GIL_E.weapons / GIL_E.dur);
+    while (gate.acc >= 1 && gate.fired < GIL_E.weapons) {
+      gate.acc -= 1;
+      gate.fired++;
+      const pt = gate.portals[Math.floor(rnd() * gate.portals.length)];
+      if (!pt) break;
+      const alive = g.enemies.filter((e) => !e.dead && e.spawnT <= 0);
+      const boss = alive.find((e) => e.kind === 2);
+      const tgt = boss && rnd() < 0.55 ? boss : alive[Math.floor(rnd() * alive.length)];
+      const ja = rnd() * Math.PI * 2, jr = Math.sqrt(rnd()) * (tgt ? tgt.r * 0.8 : 9);
+      const tx = (tgt ? tgt.x : gate.fx) + Math.cos(ja) * jr;
+      const tz = (tgt ? tgt.z : gate.fz) + Math.sin(ja) * jr;
+      const dx = tx - pt.x, dy = -pt.y, dz = tz - pt.z;
+      const l = Math.hypot(dx, dy, dz) || 1;
+      g.blades.push({ x: pt.x, y: pt.y, z: pt.z, vx: (dx / l) * GIL_E.speed, vy: (dy / l) * GIL_E.speed, vz: (dz / l) * GIL_E.speed, t: l / GIL_E.speed, v: Math.floor(rnd() * 4) });
+      if (gate.fired % 3 === 0) sfx(g, "gil_shot");
+    }
+    if (gate.t <= 0) g.gate = null;
+  }
+  for (const b of g.blades) {
+    if (b.t > 0) {
+      const s = Math.min(dt, b.t);
+      b.x += b.vx * s;
+      b.y += b.vy * s;
+      b.z += b.vz * s;
+      b.t -= dt;
+      if (b.t <= 0) {
+        b.y = 0;
+        areaDamage(g, b.x, b.z, GIL_E.hitR, GIL_E.dmg, { c: 1 });
+        puff(g, 1, b.x, 0.3, b.z, 7, 6);
+        if (rnd() < 0.35) addFx(g, FX.RING, b.x, 0.1, b.z, 0.35, 1.8, 0, 1);
+        g.shake = Math.max(g.shake, 0.12);
+      }
+    } else b.t -= dt;
+  }
+  if (g.blades.some((b) => b.t < -GIL_E.stuck)) g.blades = g.blades.filter((b) => b.t >= -GIL_E.stuck);
+  if (g.chains) {
+    g.chains.t -= dt;
+    if (g.chains.t <= 0) g.chains = null;
+  }
+  const ea = g.ea;
+  if (ea) {
+    const p = g.p;
+    ea.t += real;
+    p.iframe = Math.max(p.iframe, 0.2);
+    const T1 = GIL_Q.rise, T2 = T1 + GIL_Q.spin, T3 = T2 + GIL_Q.strike;
+    if (ea.t > T1 && ea.t < T2 && rnd() < 0.5) {
+      const a = rnd() * Math.PI * 2;
+      bolt(g, p.x, p.y + 2.2, p.z, p.x + Math.cos(a) * 3, p.y + 1 + rnd() * 3, p.z + Math.sin(a) * 3, 4, 1.4);
+      if (rnd() < 0.3) sfx(g, "thunder");
+    }
+    if (ea.t >= T2 && ea.t - real < T2) {
+      addFx(g, FX.RUPTURE, ea.x, 0, ea.z, GIL_Q.strike + 1.6, 1, 0, 4);
+      g.shake = Math.max(g.shake, 0.6);
+    }
+    if (ea.t >= T3 && !ea.boom) {
+      ea.boom = true;
+      areaDamage(g, ea.x, ea.z, ARENA_R * 2.2, GIL_Q.nuke, { c: 4 });
+      addFx(g, FX.CRACKS, ea.x, 0, ea.z, 4, 1, rnd() * 6, 4);
+      addFx(g, FX.DOME, ea.x, 0, ea.z, 1.2, 22, 0, 4);
+      addFx(g, FX.RING, ea.x, 0.1, ea.z, 1, ARENA_R + 4, 0, 4);
+      sched(g, 0.2, () => addFx(g, FX.RING, ea.x, 0.1, ea.z, 1.1, ARENA_R + 8, 0, 6));
+      addFx(g, FX.ERUPTION, ea.x, 0, ea.z, 1, 14, 0, 4);
+      puff(g, 4, ea.x, 1, ea.z, 160, 22);
+      puff(g, 2, ea.x, 3, ea.z, 90, 14);
+      g.shake = 1.6;
+      g.banner = { text: "ENUMA ELISH", t: 2 };
+      sfx(g, "ea_boom");
+    }
+    if (ea.t > T3 + 1) g.ea = null;
+  }
+}
+
 function doSkill(g: Game) {
   const p = g.p;
   const h = g.heroes[g.active];
@@ -642,6 +849,15 @@ function doSkill(g: Game) {
     puff(g, 2, p.x, 1, p.z, 50, 9);
     g.shake = Math.max(g.shake, 0.4);
     sfx(g, "obs_boom");
+  } else if (g.active === 4) {
+    h.eT = GIL_E.dur;
+    const f = gilFocus(g);
+    g.gate = { t: GIL_E.dur, fired: 0, acc: 0, portals: babylonPortals(rnd), fx: f.x, fz: f.z };
+    addFx(g, FX.RING, p.x, 0.1, p.z, 0.8, 6, 0, 1);
+    addFx(g, FX.RING, 0, 0.1, 0, 1.2, ARENA_R, 0, 1);
+    puff(g, 1, p.x, 2, p.z, 50, 9);
+    g.banner = { text: "Gate of Babylon", t: 1.6 };
+    sfx(g, "gil_gate");
   } else {
     const c = aimPoint(g, 7);
     g.vortex = { x: c.x, z: c.z, t: VOID_E.dur, tick: 0 };
@@ -772,6 +988,15 @@ function doBurst(g: Game) {
       g.shake = 0.9;
       sfx(g, "ice_boom");
     });
+  } else if (g.active === 4) {
+    const f = gilFocus(g);
+    h.qT = GIL_Q.rise + GIL_Q.spin + GIL_Q.strike + 1;
+    p.castT = h.qT;
+    g.ea = { t: 0, x: f.x, z: f.z, boom: false };
+    g.slowmo = GIL_Q.slow;
+    addFx(g, FX.RING, p.x, 0.1, p.z, 0.8, 8, 0, 4);
+    puff(g, 4, p.x, 1.5, p.z, 60, 10);
+    sfx(g, "ea_spin");
   } else {
     g.domain = { t: 6.4, n: 0, next: 0.5 };
     addFx(g, FX.DOMAIN, 0, 0, 0, 6.6, ARENA_R, 0, 3);
@@ -792,7 +1017,7 @@ function spawnEnemy(g: Game, kind: Enemy["kind"], hpMul: number, atkMul: number,
   const elite = kind !== 2 && g.wave >= 30 && rnd() < Math.min(0.12 + (g.wave - 30) * 0.007, 0.55) ? 1 + Math.floor(rnd() * 3) : 0;
   const shield = kind === 2 ? (boss >= 4 ? hp * 0.12 : 0) : barrier >= 0 ? hp * (kind === 4 ? 0.55 : 0.35) : 0;
   const shieldEl = kind === 2 && shield > 0 ? (boss - 4) % 3 : barrier;
-  g.enemies.push({ id: g.nextId++, kind, boss, shield, maxShield: shield, shieldEl, elite, phase: 1, x, z, y: 0, yaw: 0, hp, maxHp: hp, atk: base.atk * atkMul, r: base.r, speed: base.speed * (0.9 + rnd() * 0.2) * (elite === 2 ? 1.35 : 1), slowT: 0, freezeT: 0, hitT: 0, wind: 0, atkCd: (1 + rnd()) * (elite === 2 ? 0.72 : 1), anim: rnd() * 6, spawnT: 0.7, dead: false });
+  g.enemies.push({ id: g.nextId++, kind, boss, shield, maxShield: shield, shieldEl, elite, phase: 1, x, z, y: 0, yaw: 0, hp, maxHp: hp, atk: base.atk * atkMul, r: base.r, speed: base.speed * (0.9 + rnd() * 0.2) * (elite === 2 ? 1.35 : 1), slowT: 0, freezeT: 0, bindT: 0, vulnT: 0, hitT: 0, wind: 0, atkCd: (1 + rnd()) * (elite === 2 ? 0.72 : 1), anim: rnd() * 6, spawnT: 0.7, dead: false });
   addFx(g, FX.RING, x, 0.1, z, 0.7, base.r * 2.5, 0, kind === 2 && boss >= 3 ? [0, 4, 3, 4][boss - 3] ?? 4 : 4);
   if (kind === 2 && boss >= 3) {
     addFx(g, FX.DOME, x, 0, z, 1.2, base.r * 3, 0, [0, 4, 3, 4][boss - 3] ?? 4);
@@ -1015,8 +1240,15 @@ function bossAI(g: Game, e: Enemy, d: number, dt: number, sm: number) {
 
 // ---------------------------------------------------------------- step
 export function step(g: Game, inp: Input, dtRaw: number) {
-  const dt = Math.min(dtRaw, 0.05);
+  const real = Math.min(dtRaw, 0.05);
+  let dt = real;
+  if (g.slowmo > 0 && g.phase === "playing") {
+    g.slowmo = max0(g.slowmo - real);
+    dt = real * GIL_Q.slowScale;
+  }
   const skill = inp.skill;
+  const skill2 = inp.skill2 === true;
+  inp.skill2 = false;
   const burst = inp.burst;
   const dash = inp.dash;
   const sw = inp.switchTo;
@@ -1037,6 +1269,7 @@ export function step(g: Game, inp: Input, dtRaw: number) {
     h.qCd = max0(h.qCd - dt);
     h.eT = max0(h.eT - dt);
     h.qT = max0(h.qT - dt);
+    h.rCd = max0(h.rCd - dt);
   }
   p.dashCd = max0(p.dashCd - dt);
   p.iframe = max0(p.iframe - dt);
@@ -1046,7 +1279,7 @@ export function step(g: Game, inp: Input, dtRaw: number) {
   p.castT = max0(p.castT - dt);
   g.banner.t = max0(g.banner.t - dt);
 
-  if (sw >= 0 && sw < 4 && sw !== g.active && g.switchCd <= 0) {
+  if (sw >= 0 && sw < HEROES.length && sw !== g.active && g.switchCd <= 0 && !g.ea) {
     const cur = g.heroes[g.active];
     if (!cur) return;
     if (g.active === 0 || g.active === 2) cur.eT = 0;
@@ -1055,14 +1288,15 @@ export function step(g: Game, inp: Input, dtRaw: number) {
     p.atkStep = 0;
     p.atkT = 0;
     sfx(g, "switch");
-    puff(g, [0, 1, 2, 3][sw] ?? 0, p.x, p.y + 1, p.z, 30, 7);
+    puff(g, [0, 1, 2, 3, 1][sw] ?? 0, p.x, p.y + 1, p.z, 30, 7);
   }
   const h = g.heroes[g.active];
   if (!h) return;
   const flying = (g.active === 0 || g.active === 2) && h.eT > 0;
-  const flyY = flying ? (g.active === 0 ? 1.3 : 2.4) : 0;
+  const gil = g.active === 4;
+  const flyY = gil ? (g.ea ? GIL_Q.height * (g.ea.t > GIL_Q.rise + GIL_Q.spin + GIL_Q.strike + 0.3 ? 0 : 1) : g.gate ? GIL_E.hover : p.castT > 0 ? 1.6 : 0.5) : flying ? (g.active === 0 ? 1.3 : 2.4) : 0;
   if (!g.plunge) p.y += (flyY - p.y) * (1 - Math.exp(-6 * dt));
-  if (!flying && p.y < 0.02) p.y = 0;
+  if (!flying && !gil && p.y < 0.02) p.y = 0;
   // Anastasya's permafrost aura: anything that comes close freezes (a boss is slowed)
   const frost = g.active === 0 && h.eT > 0;
   if (frost) {
@@ -1122,7 +1356,8 @@ export function step(g: Game, inp: Input, dtRaw: number) {
   }
 
   if (p.dashT <= 0) {
-    if (burst && h.qCd <= 0) doBurst(g);
+    if (burst && h.qCd <= 0 && !g.ea) doBurst(g);
+    else if (skill2 && g.active === 4 && h.rCd <= 0) gilChains(g);
     else if (skill && g.active === 2 && h.eT > 0 && !g.plunge) {
       const target = aimPoint(g, 5);
       g.plunge = { t: CAP_E.plungeTime, x: target.x, z: target.z, height: Math.max(p.y, 2.4) };
@@ -1133,10 +1368,11 @@ export function step(g: Game, inp: Input, dtRaw: number) {
       addFx(g, FX.SIGIL, target.x, 0, target.z, CAP_E.plungeTime, CAP_E.plungeR, 0, 2);
       sfx(g, "obs_slash");
     }
-    else if (skill && h.eCd <= 0) doSkill(g);
+    else if (skill && h.eCd <= 0 && !(g.active === 4 && g.gate)) doSkill(g);
     else if (inp.attack && p.atkT <= 0 && p.castT <= 0) doAttack(g);
   }
 
+  gilUpdate(g, dt, real);
   // Capitano E2: an aimed, invulnerable plunge, followed by one real ground impact.
   const plunge = g.plunge;
   if (plunge) {
@@ -1347,8 +1583,11 @@ export function step(g: Game, inp: Input, dtRaw: number) {
     for (const e of g.enemies) {
       if (e.dead || e.spawnT > 0 || pr.hit.includes(e.id)) continue;
       if (d2(pr.x, pr.z, e.x, e.z) > (pr.r + e.r) * (pr.r + e.r)) continue;
-      damage(g, e, pr.dmg, pr.kind === 2 ? { c: 1 } : { slow: 3, c: 0 });
-      if (pr.kind !== 2) sfx(g, "ice_hit");
+      damage(g, e, pr.dmg, pr.kind === 2 || pr.kind === 3 ? { c: 1 } : { slow: 3, c: 0 });
+      if (pr.kind === 3) {
+        sfx(g, "gil_hit");
+        puff(g, 1, pr.x, pr.y, pr.z, 6, 5);
+      } else if (pr.kind !== 2) sfx(g, "ice_hit");
       if (pr.pierce) pr.hit.push(e.id);
       else {
         pr.life = 0;
@@ -1364,8 +1603,13 @@ export function step(g: Game, inp: Input, dtRaw: number) {
   for (const e of es) {
     e.hitT = max0(e.hitT - dt);
     e.slowT = max0(e.slowT - dt);
+    e.vulnT = max0(e.vulnT - dt);
     if (e.spawnT > 0) {
       e.spawnT -= dt;
+      continue;
+    }
+    if (e.bindT > 0) {
+      e.bindT -= dt;
       continue;
     }
     if (e.freezeT > 0) {
