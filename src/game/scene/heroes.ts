@@ -1092,8 +1092,18 @@ function gilgamesh(): HeroView {
         r.head.rotation.set(-0.06, Math.sin(a.t * 0.9) * 0.08, 0);
         r.body.position.y += Math.sin(a.t * 1.6) * 0.03;
       }
-      if (Math.random() < 0.2) emit(1, g.p.x + (Math.random() - 0.5) * 1.2, g.p.y + 0.1, g.p.z + (Math.random() - 0.5) * 1.2, 1, 0.5, -0.4, 0.8, 0.14);
+        if (Math.random() < 0.2) emit(1, g.p.x + (Math.random() - 0.5) * 1.2, g.p.y + 0.1, g.p.z + (Math.random() - 0.5) * 1.2, 1, 0.5, -0.4, 0.8, 0.14);
     },
+  };
+}
+
+export function buildHeroes(): HeroView[] {
+  const all = [anastasya(), rinnedottir(), capitano(), pierro(), gilgamesh()];
+  for (const h of all) outline(h.root);
+  return all;
+}
+
+
 
 export function buildHeroes(): HeroView[] {
   const all = [anastasya(), rinnedottir(), capitano(), pierro(), gilgamesh()];
