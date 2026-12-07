@@ -300,8 +300,7 @@ function lanceModel(big: boolean) {
   g.add(glow);
   return g;
 }
-/** Compact columnar basalt: cyan ice base, charcoal upper faces, broken hexagonal crowns. */
-/** Craggy jagged obsidian-ice mountain: short, rugged massif, blue glacial ice at the base (40%), deep black obsidian at the craggy peak (60%). */
+/** Craggy jagged obsidian-ice mountain: short, rugged massif, blue glacial ice at the base (20%), deep black obsidian at the craggy peak (80%). */
 function boulderModel(seed: number) {
   const m = mats();
   const obsidian = new THREE.Color(0x0a0f16); // Hitam obsidian pekat
@@ -313,14 +312,14 @@ function boulderModel(seed: number) {
   // Tinggi gunung pendek dan kokoh (sekitar 2.1 - 2.4)
   const totalH = 2.15 + Math.sin(seed * 2.7) * 0.25;
 
-  // 1. Puncak utama gunung: piramida kristal bersegi tajam, meruncing alami di puncak
+  // 1. Puncak utama gunung: natural kristal bersegi tajam, meruncing alami di puncak
   const mainGeo = crystal(1.15, totalH, 6, 0.12, 0.92);
   const psMain = mainGeo.getAttribute("position");
   const colMain = new Float32Array(psMain.count * 3);
   for (let j = 0; j < psMain.count; j++) {
     const y = psMain.getY(j);
     const k = y / totalH;
-    // Bawah biru es (0 - 40%), atas hitam obsidian (40% - 100%)
+    // Bawah biru es (0 - 40%), atas hitam obsidian (40 - 100%)
     colour.copy(glacialIce).lerp(obsidian, Math.min(1, Math.max(0, (k - 0.22) / 0.38)));
     colMain[j * 3] = colour.r;
     colMain[j * 3 + 1] = colour.g;
@@ -679,7 +678,7 @@ export function createEntities() {
       const ps = geo.getAttribute("position");
       const colours = new Float32Array(ps.count * 3);
       for (let n = 0; n < ps.count; n++) {
-        // Rasio 6:2 -> Bawah biru es glasial (h=0), Atas hitam obsidian pekat (h=1)
+        // Rasio 6:2 -> Bawah biru es (h=0), Atas hitam obsidian pekat (h=1)
         const h = Math.max(0, Math.min(1, ps.getY(n) / len));
         colour.copy(iceGlow).lerp(obsidian, Math.min(1, Math.max(0, (h - 0.22) / 0.40)));
         colours[n * 3] = colour.r; colours[n * 3 + 1] = colour.g; colours[n * 6 + 2] = colour.b;
