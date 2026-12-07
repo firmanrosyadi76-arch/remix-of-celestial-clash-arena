@@ -105,7 +105,7 @@ describe("game rules", () => {
     expect([...seen].sort()).toEqual([0, 1, 2, 3]);
     expect(g.nums.every((n) => n.v > 0)).toBe(true);
   });
-  it("Capitano's mountains leave obsidian spikes that keep damaging for several seconds", () => {
+  it("Capitano's mountains stand five seconds, then leave obsidian spikes that keep damaging", () => {
     const g = createGame();
     startGame(g);
     const inp = idle();
@@ -117,15 +117,16 @@ describe("game rules", () => {
     e.speed = 0;
     e.x = g.p.x;
     e.z = g.p.z + 7;
+    // The five-second stand makes this a long run: keep the player alive so it can't end early.
+    g.hp = g.maxHp = 1e7;
     inp.burst = true;
-    run(g, inp, 1.2);
-    expect(g.zones.length).toBeGreaterThan(0);
-    run(g, inp, 1.6); // every mountain and the quake have landed
+    run(g, inp, CAP_Q.fall + CAP_Q.stand + 0.8); // the monoliths land, stand, then shatter
+    expect(g.zones).toHaveLength(CAP_Q.count);
     const afterImpact = e.hp;
     run(g, inp, 2);
     expect(afterImpact - e.hp).toBeGreaterThanOrEqual(CAP_Q.spikeDmg * 3 * 0.9);
     expect(CAP_Q.spikeDur).toBeGreaterThanOrEqual(3);
-    run(g, inp, 4);
+    run(g, inp, CAP_Q.spikeDur);
     expect(g.zones).toHaveLength(0);
   });
   it("Capitano's ultimate hits harder than before, and both flight skills come back sooner", () => {

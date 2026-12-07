@@ -93,25 +93,28 @@ describe("requested combat upgrades", () => {
     run(g, input, 0.5);
     expect(target.hp).toBe(after);
   });
-  it("four targeted monoliths preserve the old six-impact damage and shatter on impact", () => {
+  it("three monoliths stand five seconds, then shatter into spike fields at the old total damage", () => {
     const { g, input } = arena(2);
     input.burst = true;
     const marks: { x: number; z: number }[] = [];
     const seen = new Set<object>();
     let explosions = 0;
-    run(g, input, 2, () => {
+    run(g, input, CAP_Q.fall + CAP_Q.stand + 0.8, () => {
       for (const f of g.fx) {
         if (seen.has(f)) continue;
         seen.add(f);
-        if (f.kind === FX.MOUNTAIN) { marks.push({ x: f.x, z: f.z }); expect(f.dur).toBe(0.7); }
+        if (f.kind === FX.MOUNTAIN) {
+          marks.push({ x: f.x, z: f.z });
+          expect(f.dur).toBe(CAP_Q.fall + CAP_Q.stand);
+          expect(g.enemies.some((e) => e.x === f.x && e.z === f.z)).toBe(true);
+        }
         if (f.kind === FX.ERUPTION) explosions++;
       }
     });
-    expect(marks).toHaveLength(4);
+    expect(marks).toHaveLength(CAP_Q.count);
     expect(CAP_Q.dmg * CAP_Q.count).toBe(560 * 6);
-    expect(marks.every((m) => g.enemies.some((e) => e.x === m.x && e.z === m.z))).toBe(true);
-    expect(explosions).toBe(4);
-    expect(g.zones).toHaveLength(4);
+    expect(explosions).toBe(CAP_Q.count);
+    expect(g.zones).toHaveLength(CAP_Q.count);
     expect(g.fx.some((f) => f.kind === FX.MOUNTAIN)).toBe(false);
   });
   it("Anastasya lance ultimate includes a 1450 base-damage nuke", () => {
