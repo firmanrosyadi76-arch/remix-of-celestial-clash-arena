@@ -897,24 +897,68 @@ function buildEa(parent: THREE.Object3D) {
 }
 function gilgamesh(): HeroView {
   const r = makeRig(1.18);
-  const G = 0xe8b844, G2 = 0xc99428, GL = 0xffe9a0, NV = 0x1a1f3d, LINE = 0x22306e, SK = 0xf4dcc4, HAIR = 0xf3cd52, RED = 0xa8141c, RED2 = 0x7a0d14, SIL = 0xd9d4c0;
+  const G = 0xe8b844, G2 = 0xc99428, GL = 0xffe9a0, NV = 0x1a1f3d, LINE = 0x22306e, SK = 0xf4dcc4;
+  const HAIR = 0xf6d354, HAIR_SH = 0xd49b22, HAIR_HI = 0xffea85; // Palet emas khas rambut Gilgamesh
+  const RED = 0xa8141c, RED2 = 0x7a0d14, SIL = 0xd9d4c0;
+
   baseBody(r, { skin: SK, leg: G, boot: G2, arm: NV, hand: G, torso: NV, eye: 0xd8141a, w: 1.2 });
-  // ---- head: swept-up golden spikes, red eyes, hanging earrings
+
+  // ---- KEPALA & RAMBUT: Spiky anime bersudut tajam (Fate CCC & Extella) ----
   const hd = new PB()
-    .add(sph(0.168), HAIR, [0, 0.04, -0.035], Z, [1, 0.95, 1])
-    .add(box(0.13, 0.012, 0.01), 0x9a6a20, [0, 0.05, 0.158]);
-  for (let i = 0; i < 9; i++) {
-    const a = -0.9 + (i * 1.8) / 8;
-    hd.aim(cone(0.055, 0.26 + R(i) * 0.08, 5), i % 2 ? HAIR : 0xe2b83e, [Math.sin(a) * 0.1, 0.13, 0.06 + Math.cos(a) * 0.02], [Math.sin(a) * 0.5, 1, -0.9]);
+    // Tempurung dasar kepala & rambut bagian belakang
+    .add(sph(0.162), HAIR, [0, 0.045, -0.04], Z, [0.98, 1, 0.95])
+    .add(box(0.12, 0.012, 0.01), 0x9a6a20, [0, 0.05, 0.158]); // Alis tegas
+
+  // 1. Poni Depan (Faceted Bangs membingkai dahi & mata congkak)
+  hd.aim(shard(0.045, 0.17), HAIR, [-0.04, 0.12, 0.14], [-0.15, -0.85, 0.45]); // Poni kiri agak belah
+  hd.aim(shard(0.04, 0.15), HAIR_HI, [0.03, 0.12, 0.145], [0.12, -0.8, 0.5]);   // Poni kanan
+  hd.aim(shard(0.032, 0.13), HAIR, [0.08, 0.11, 0.135], [0.35, -0.75, 0.45]);  // Poni samping kanan
+  hd.aim(shard(0.032, 0.13), HAIR, [-0.09, 0.11, 0.13], [-0.35, -0.75, 0.4]);  // Poni samping kiri
+
+  // 2. Jambang samping (Sideburns di depan telinga)
+  for (const s of [1, -1]) {
+    hd.aim(shard(0.035, 0.18), HAIR_SH, [s * 0.15, 0.05, 0.07], [s * 0.15, -0.9, 0.25]);
+    hd.aim(shard(0.028, 0.14), HAIR, [s * 0.16, 0.03, 0.03], [s * 0.2, -0.85, 0.1]);
   }
-  for (let i = 0; i < 5; i++) {
-    const a = -0.8 + (i * 1.6) / 4;
-    hd.aim(cone(0.05, 0.22, 5), HAIR, [Math.sin(a) * 0.14, 0.05, -0.08], [Math.sin(a) * 0.6, 0.7, -1]);
+
+  // 3. Mahkota Spiky Utama (Tegak & menyapu ke atas-belakang khas Gilgamesh)
+  // Lapisan Puncak Tengah (Center Crest - Spikes paling tinggi menjulang)
+  const crestSpikes = [
+    { y: 0.18, z: 0.07, h: 0.28, dir: [0, 0.95, -0.28], col: HAIR_HI, w: 0.052 },
+    { y: 0.19, z: 0.01, h: 0.32, dir: [0, 0.92, -0.38], col: HAIR, w: 0.056 },
+    { y: 0.18, z: -0.05, h: 0.30, dir: [0, 0.88, -0.48], col: HAIR_HI, w: 0.054 },
+    { y: 0.15, z: -0.11, h: 0.25, dir: [0, 0.78, -0.62], col: HAIR_SH, w: 0.048 },
+  ];
+  for (const s of crestSpikes) {
+    hd.aim(cone(s.w, s.h, 4), s.col, [0, s.y, s.z], s.dir as [number, number, number]);
   }
-  hd.aim(cone(0.035, 0.14, 4), HAIR, [0.06, 0.12, 0.15], [0.2, -0.4, 1]);
-  for (const s of [1, -1]) hd.add(sph(0.022, 5, 4), SK, [s * 0.165, -0.01, 0]).add(cyl(0.006, 0.006, 0.05, 4), G, [s * 0.17, -0.06, 0]).add(oct(0.02), GL, [s * 0.17, -0.1, 0], Z, 1, "glow");
+
+  // Lapisan Sayap Spikes Kanan & Kiri (Flares diagonal khas siluet Extella)
+  for (const s of [1, -1]) {
+    // Spike atas samping
+    hd.aim(cone(0.048, 0.27, 4), HAIR, [s * 0.07, 0.18, 0.04], [s * 0.45, 0.9, -0.32]);
+    hd.aim(cone(0.046, 0.28, 4), HAIR_HI, [s * 0.09, 0.17, -0.02], [s * 0.55, 0.85, -0.4]);
+    hd.aim(cone(0.044, 0.24, 4), HAIR_SH, [s * 0.08, 0.14, -0.08], [s * 0.5, 0.75, -0.55]);
+
+    // Spike pelipis luar
+    hd.aim(cone(0.042, 0.22, 4), HAIR, [s * 0.14, 0.13, 0.01], [s * 0.75, 0.75, -0.35]);
+    hd.aim(cone(0.038, 0.19, 4), HAIR_SH, [s * 0.13, 0.10, -0.06], [s * 0.7, 0.65, -0.5]);
+
+    // Telinga & Anting emas menjuntai
+    hd.add(sph(0.022, 5, 4), SK, [s * 0.165, -0.01, 0])
+      .add(cyl(0.006, 0.006, 0.05, 4), G, [s * 0.17, -0.06, 0])
+      .add(oct(0.02), GL, [s * 0.17, -0.1, 0], Z, 1, "glow");
+  }
+
+  // Tengkuk belakang (Rapi & tidak menggembung)
+  for (let i = 0; i < 4; i++) {
+    const a = -0.6 + (i * 1.2) / 3;
+    hd.aim(cone(0.038, 0.16, 4), HAIR_SH, [Math.sin(a) * 0.08, 0.04, -0.13], [Math.sin(a) * 0.3, -0.2, -0.95]);
+  }
+
   hd.build(r.head);
-  // ---- cuirass with navy lines and glowing crimson command glyphs
+
+  // ---- Cuirass zirah emas dengan tato crimson command glyphs ----
   const ch = new PB()
     .add(cyl(0.16, 0.13, 0.4, 8), G, [0, 0.27, 0.005], Z, [1.08, 1, 0.82])
     .add(box(0.3, 0.012, 0.012), LINE, [0, 0.36, 0.128], [0, 0, 0.12])
@@ -925,14 +969,16 @@ function gilgamesh(): HeroView {
     .add(gem(0.04, 0.12), RED, [0, 0.06, 0.14]);
   for (const [x, y, rz] of [[0.05, 0.4, 0.5], [-0.05, 0.4, -0.5], [0.07, 0.3, -0.3], [-0.07, 0.3, 0.3], [0, 0.18, 0], [0.04, 0.14, 0.8], [-0.04, 0.14, -0.8]] as const)
     ch.add(box(0.012, 0.06, 0.006), 0xff2a1a, [x, y, 0.137], [0, 0, rz], 1, "glow");
-  // pauldrons: big curved gold plates with sharp edges
+
+  // Pauldrons lengkung tajam emas reflektif
   for (const s of [1, -1]) {
     ch.add(sph(0.14, 10, 8), G, [s * 0.25, 0.45, 0], Z, [1.15, 0.8, 1.1])
       .add(tor(0.13, 0.014, PI, 12), G2, [s * 0.27, 0.38, 0], [PI / 2, 0, s > 0 ? 0 : PI], [1.2, 1, 1])
       .aim(shard(0.08, 0.2), G, [s * 0.36, 0.42, -0.04], [s, -0.3, -0.4]);
   }
   ch.build(r.torso);
-  // ---- faulds and the carmine war cloth hanging from the back of the waist
+
+  // ---- Faulds & jubah kain merah carmine menjuntai di pinggang belakang ----
   const sk = new PB()
     .add(tube(0.17, 0.25, 0.36, 1.1), G, [0, -0.17, 0], Z, [1, 1, 0.8])
     .add(box(0.12, 0.5, 0.02), G2, [0, -0.3, 0.17])
@@ -945,80 +991,105 @@ function gilgamesh(): HeroView {
   for (const s of [1, -1]) sk.aim(crystal(0.12, 0.85, 4, 0.5, 0.15), RED, [s * 0.2, -0.05, 0.04], [s * 0.45, -1, 0.05]);
   sk.add(tor(0.05, 0.016, TAU, 10), G, [0, -0.06, -0.19], [0, 0, 0]).add(gem(0.03, 0.08), G, [0, -0.13, -0.2]);
   sk.build(r.hips);
-  // ---- greaves with knee spikes
+
+  // ---- Greaves zirah kaki dengan taji lutut ----
   for (const leg of [r.legL, r.legR])
     new PB()
-      .add(cyl(0.085, 0.07, 0.42, 7), G, [0, -0.64, 0])
-      .add(box(0.012, 0.36, 0.01), LINE, [0, -0.64, 0.085])
-      .aim(shard(0.07, 0.18), G, [0, -0.4, 0.07], [0, 0.5, 1])
-      .add(box(0.12, 0.06, 0.24), G2, [0, -0.88, 0.05])
-      .aim(cone(0.05, 0.14, 4), G, [0, -0.88, 0.18], [0, 0, 1])
+      .add(tube(0.12, 0.11, 0.38, 1.15), G, [0, 0.2, 0], Z, [1, 1, 0.85])
+      .add(gem(0.05, 0.14), G2, [0, 0.36, 0.12])
+      .aim(shard(0.06, 0.16), G, [0, 0.38, 0.14], [0, 0.3, 0.9])
       .build(leg);
-  // ---- gauntlets; Enkidu wound around the left arm
+
+  // ---- Gauntlet tangan & lilitan Rantai Enkidu pada lengan kiri ----
   for (const arm of [r.armL, r.armR])
-    new PB()
-      .add(cyl(0.065, 0.055, 0.26, 7), G, [0, -0.44, 0])
-      .add(cyl(0.07, 0.07, 0.03, 7), G2, [0, -0.31, 0])
-      .add(box(0.012, 0.2, 0.01), LINE, [0, -0.45, 0.064])
-      .build(arm);
-  const chain = new PB();
+    new PB().add(tube(0.09, 0.08, 0.3, 1.1), G, [0, -0.18, 0]).build(arm);
+
+  const chn = new PB();
   for (let i = 0; i < 14; i++) {
-    const a = i * 0.95, y = -0.08 - i * 0.034;
-    chain.add(tor(0.022, 0.006, TAU, 8), i % 2 ? SIL : GL, [Math.sin(a) * 0.06, y, Math.cos(a) * 0.06], [i % 2 ? PI / 2 : 0, a, 0]);
+    const t = i / 13;
+    const y = -0.06 - t * 0.28;
+    const th = t * TAU * 2.8;
+    const rad = 0.098 + Math.sin(t * PI) * 0.015;
+    chn.add(tor(0.016, 0.005, TAU, 8), i % 2 ? SIL : G, [Math.cos(th) * rad, y, Math.sin(th) * rad], [0.3, th, 0.4]);
   }
-  chain.add(tor(0.022, 0.006, TAU, 8), SIL, [0.05, -0.58, 0.02], [PI / 2, 0, 0]).aim(cone(0.02, 0.06, 4), GL, [0.05, -0.64, 0.02], [0, -1, 0], 1, "glow");
-  chain.build(r.armL);
-  // ---- Vimana footing: concentric golden ripples under his feet
-  const vim = grp(r.root, 0, 0, 0);
-  const vb = new PB();
-  for (let i = 0; i < 3; i++) vb.add(tor(0.4 + i * 0.22, 0.012, TAU, 32), i === 1 ? GL : G, [0, 0, 0], [PI / 2, 0, 0], 1, "glow");
-  vb.build(vim);
-  const vglow = glowSprite(0xffd866, 2.4, 0.35);
-  vglow.position.y = 0.05;
-  vim.add(vglow);
-  const { ea, segs, glow } = buildEa(r.armR);
-  const aura = glowSprite(0xffd866, 2.6, 0.18);
-  aura.position.y = 1.2;
-  r.root.add(aura);
+  chn.build(r.armL);
+
+  // ---- Pijakan Vimana (Riak konsentris emas melayang di bawah kaki) ----
+  const vimana = new Group();
+  new PB()
+    .add(tor(0.55, 0.018, TAU, 24), GL, [0, 0, 0], [PI / 2, 0, 0], [1, 1, 1], 1, "glow")
+    .add(tor(0.38, 0.014, TAU, 20), G, [0, 0.02, 0], [PI / 2, 0, 0], [1, 1, 1], 1, "glow")
+    .add(tor(0.22, 0.01, TAU, 16), GL, [0, 0.03, 0], [PI / 2, 0, 0], [1, 1, 1], 1, "glow")
+    .build(vimana);
+  const vHalo = glowSprite(GL, 1.6, 0.45);
+  vHalo.position.set(0, 0.02, 0);
+  vHalo.scale.set(1.5, 1.5, 1);
+  vimana.add(vHalo);
+  vimana.position.set(0, -0.92, 0);
+  r.root.add(vimana);
+
+  // Halo aura emas lembut di dada
+  const aura = glowSprite(GL, 1.2, 0.3);
+  aura.position.set(0, 0.35, 0);
+  r.torso.add(aura);
+
+  // Pedang Pemecah Ruang - Ea (terpasang di tangan kanan, aktif saat Enuma Elish)
+  const ea = buildEa();
+  ea.name = "gil_ea";
+  ea.visible = false;
+  ea.position.set(0, -0.32, 0.05);
+  ea.rotation.x = PI;
+  r.armR.add(ea);
+
   return {
-    root: r.root,
-    update(g, a, emit) {
-      walkPose(r, a, 0.35, 0.25);
-      // arrogant float: legs barely move, a light sway
-      r.body.position.y += Math.sin(a.t * 1.6) * 0.03;
-      vim.rotation.y = a.t * 0.6;
-      vim.position.y = -0.02 - g.p.y * 0.0;
-      vim.scale.setScalar(1 + Math.sin(a.t * 3) * 0.04);
-      const e = g.ea;
-      ea.visible = !!e;
-      if (e) {
-        const T1 = 0.5, T2 = 1.8;
-        if (e.t < T1) r.armR.rotation.set(-1.4, 0, -0.1);
-        else if (e.t < T2) {
-          r.armR.rotation.set(-PI + 0.15, 0, -0.1);
-          r.head.rotation.x = -0.25;
-        } else {
-          r.armR.rotation.set(-0.2, 0, -0.05);
-          r.head.rotation.x = 0.45;
-          r.torso.rotation.x = 0.25;
-        }
-        const sp = e.t < T1 ? 6 : 40;
-        segs.forEach((sg, i) => (sg.rotation.y += a.dt * sp * (i % 2 ? -1 : 1) * (1 + i * 0.3)));
-        glow.material.opacity = e.t < T1 ? e.t / T1 * 0.4 : 0.75 + Math.sin(a.t * 40) * 0.2;
-        glow.scale.setScalar(e.t < T1 ? 1.2 : 2.6);
-        if (Math.random() < 0.7) emit(4, g.p.x, g.p.y + 1.8, g.p.z, 2, 3, 0, 0.35, 0.25);
-      } else if (a.k >= 0 || a.cast > 0) {
-        // hands-free: he only points at the target
-        r.armR.rotation.set(-1.45, 0, -0.12);
-        if (Math.random() < 0.4) emit(1, g.p.x + Math.sin(g.p.yaw) * 0.7, g.p.y + 1.5, g.p.z + Math.cos(g.p.yaw) * 0.7, 1, 1.5, 0, 0.3, 0.2);
-      }
-      if (g.gate) {
-        r.armL.rotation.set(-0.3, 0, 0.9);
-        r.armR.rotation.set(-0.3, 0, -0.9);
+    ...r,
+    update(phase, t, dt) {
+      vimana.rotation.y += dt * 0.6;
+      aura.material.opacity = 0.25 + Math.sin(t * 3.5) * 0.08;
+
+      if (phase === "attack") {
+        r.armR.rotation.x = -1.15;
+        r.armR.rotation.z = -0.25;
+        r.armL.rotation.x = 0.35;
+        r.armL.rotation.z = 0.2;
+        r.head.rotation.y = 0.05;
+      } else if (phase === "gate") {
+        r.armR.rotation.x = -0.95;
+        r.armR.rotation.z = -0.7;
+        r.armL.rotation.x = -0.95;
+        r.armL.rotation.z = 0.7;
         r.head.rotation.x = -0.15;
+      } else if (phase.startsWith("ea_")) {
+        const segA = ea.getObjectByName("ea_seg_0");
+        const segB = ea.getObjectByName("ea_seg_1");
+        const segC = ea.getObjectByName("ea_seg_2");
+        const fast = phase === "ea_spin" ? 40 : phase === "ea_strike" ? 18 : 6;
+        if (segA) segA.rotation.y += dt * fast;
+        if (segB) segB.rotation.y -= dt * fast;
+        if (segC) segC.rotation.y += dt * fast;
+
+        if (phase === "ea_rise" || phase === "ea_spin") {
+          r.armR.rotation.x = -2.35;
+          r.armR.rotation.z = -0.35;
+          r.armL.rotation.x = 0.2;
+          r.armL.rotation.z = 0.45;
+          r.head.rotation.x = -0.35;
+        } else {
+          r.armR.rotation.x = -0.45;
+          r.armR.rotation.z = -0.15;
+          r.torso.rotation.x = 0.2;
+          r.head.rotation.x = 0.25;
+        }
+      } else {
+        // Sikap angkuh tangan santai melayang di atas Vimana
+        const sw = Math.sin(t * 1.8) * 0.04;
+        r.armR.rotation.x = 0.12 + sw;
+        r.armR.rotation.z = -0.18;
+        r.armL.rotation.x = 0.15 - sw;
+        r.armL.rotation.z = 0.22;
+        r.head.rotation.x = -0.06;
+        r.head.rotation.y = Math.sin(t * 0.9) * 0.08;
       }
-      aura.material.opacity = g.gate || e ? 0.4 : 0.18;
-      if (Math.random() < 0.2) emit(1, g.p.x + (Math.random() - 0.5) * 1.2, g.p.y + 0.1, g.p.z + (Math.random() - 0.5) * 1.2, 1, 0.5, -0.4, 0.8, 0.14);
     },
   };
 }
