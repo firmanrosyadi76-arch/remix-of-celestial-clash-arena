@@ -1033,7 +1033,7 @@ function gilgamesh(): HeroView {
   return {
     root: r.root,
     update(g, a, emit) {
-      walkPose(r, a, 0.04, 0.06);
+      walkPose(r, a, 0.10, 0.08);
       // Pijakan Vimana berputar halus & mengambang
       vim.rotation.y = a.t * 0.6;
       vim.scale.setScalar(1 + Math.sin(a.t * 3) * 0.04);
