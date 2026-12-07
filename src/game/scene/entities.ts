@@ -301,37 +301,60 @@ function lanceModel(big: boolean) {
   return g;
 }
 /** Compact columnar basalt: cyan ice base, charcoal upper faces, broken hexagonal crowns. */
+/** Realistic craggy mountain peak: 3:2 obsidian to glacial ice ratio, stockier mountain massif */
 function boulderModel(seed: number) {
   const pb = new PB();
-  for (let i = 0; i < 5; i++) {
-    const a = (i * TAU) / 5 + seed * 0.3;
-    const radius = i === 0 ? 0 : 0.55;
-    const x = Math.cos(a) * radius, z = Math.sin(a) * radius;
-    const h = 2.5 + Math.sin(seed + i * 1.7) * 0.5;
-    const w = i === 0 ? 0.44 : 0.29;
-    const geo = cyl(w * 0.82, w, h, 6).toNonIndexed();
-    const ps = geo.getAttribute("position");
-    const colours = new Float32Array(ps.count * 3);
-    const upper = new THREE.Color(0x11151e), lower = new THREE.Color(0x69d7f5), colour = new THREE.Color();
-    for (let j = 0; j < ps.count; j++) {
-      const k = (ps.getY(j) + h / 2) / h;
-      colour.copy(lower).lerp(upper, Math.min(1, Math.max(0, (k - 0.12) / 0.52)));
-      colours[j * 3] = colour.r; colours[j * 3 + 1] = colour.g; colours[j * 3 + 2] = colour.b;
-    }
-    // PB colours primitives uniformly; attach the gradient after its transform.
-    const column = new PB().add(geo, 0xffffff, [x, h / 2, z]).build();
-    const mesh = column.children[0];
-    if (mesh instanceof THREE.Mesh) mesh.geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
-    pb.add(crystal(w * 0.85, 0.55, 6, 0.05), 0x141821, [x, h - 0.1, z], [0.12, a, 0.1]);
-    pb.add(crystal(0.045, h * 0.42, 4, 0.3), 0x9be9ff, [x + w * 0.6, 0.1, z + w * 0.5], [0, a, 0], 1, "glow");
-    columns.push(column);
+  const obsidian = new THREE.Color(0x0e131d);
+  const glacialIce = new THREE.Color(0x6ee2ff);
+  const colour = new THREE.Color();
+
+  // 1. Puncak utama gunung (lebih pendek, kokoh, meruncing berundak)
+  const mainH = 1.95 + Math.sin(seed * 2.3) * 0.2;
+  const mainGeo = cyl(0.18, 1.15, mainH, 7).toNonIndexed();
+  const psMain = mainGeo.getAttribute("position");
+  const colMain = new Float32Array(psMain.count * 3);
+  for (let j = 0; j < psMain.count; j++) {
+    // Rasio 3:2 -> 60% bawah hitam obsidian, 40% atas bergradasi es glasial
+    const k = (psMain.getY(j) + mainH / 2) / mainH;
+    colour.copy(obsidian).lerp(glacialIce, Math.min(1, Math.max(0, (k - 0.50) / 0.40)));
+    colMain[j * 3] = colour.r; colMain[j * 3 + 1] = colour.g; colMain[j * 3 + 2] = colour.b;
   }
+  mainGeo.setAttribute("color", new THREE.BufferAttribute(colMain, 3));
+  const mainPeak = new PB().add(mainGeo, 0xffffff, [0, mainH / 2, 0]).build();
+  columns.push(mainPeak);
+  pb.add(crystal(0.32, 0.65, 6, 0.08), 0x7be5ff, [0, mainH - 0.05, 0], [0.08, seed, 0.06], 1, "glow");
+
+  // 2. Punggungan lereng samping bergerigi (buttresses & secondary crags)
+  for (let i = 0; i < 6; i++) {
+    const a = (i * TAU) / 6 + Math.sin(seed + i * 1.5) * 0.35;
+    const rad = 0.65 + (i % 2) * 0.3;
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    const cragH = (1.1 + Math.sin(seed * 3 + i * 1.9) * 0.35);
+    const cragW = 0.38 + (i % 2) * 0.15;
+    const cragGeo = cyl(cragW * 0.35, cragW, cragH, 6).toNonIndexed();
+    const ps = cragGeo.getAttribute("position");
+    const cols = new Float32Array(ps.count * 3);
+    for (let j = 0; j < ps.count; j++) {
+      const k = (ps.getY(j) + cragH / 2) / cragH;
+      colour.copy(obsidian).lerp(glacialIce, Math.min(1, Math.max(0, (k - 0.52) / 0.38)));
+      cols[j * 3] = colour.r; cols[j * 3 + 1] = colour.g; cols[j * 3 + 2] = colour.b;
+    }
+    cragGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+    const crag = new PB().add(cragGeo, 0xffffff, [x, cragH / 2, z]).build();
+    columns.push(crag);
+
+    // Patahan tajam kristal es di sudut-sudut lereng
+    const tilt = 0.25 + (i % 3) * 0.12;
+    pb.add(crystal(0.12, cragH * 0.45, 5, 0.15), 0x8ceaff, [x * 1.08, cragH * 0.7, z * 1.08], [Math.sin(a) * tilt, a, Math.cos(a) * tilt], 1, "glow");
+  }
+
   const g = pb.build();
   for (const c of columns.splice(0)) g.add(c);
   outline(g);
   return g;
 }
 const columns: THREE.Group[] = [];
+
 
 // ---------------------------------------------------------------- scene objects
 interface Pool {
@@ -608,7 +631,7 @@ export function createEntities() {
     emit(0, f.x + (Math.random() - 0.5) * f.r, standing ? Math.random() * 5 : y + 0.5, f.z + (Math.random() - 0.5) * f.r, standing ? 3 : 2, 1.5, standing ? 1.5 : 0, 0.5, 0.26);
     if (standing && k < 0.98 && Math.random() < 0.35) emit(6, f.x, 0.3, f.z, 2, 4, 0, 0.6, 0.3);
   });
-  // Long two-tone obsidian needles: luminous cyan at the base, charcoal-black at every sharp tip.
+    // Natural fractured obsidian-ice spikes: 3:2 black-to-ice gradient with chaotic ground shatter
   pool(FX.OBSPIKES, 6, (i) => {
     const Q = (j: number) => {
       const v = Math.sin((j + i * 19) * 53.17) * 43758.5453;
@@ -616,27 +639,39 @@ export function createEntities() {
     };
     const geos: THREE.BufferGeometry[] = [];
     const glowPb = new PB();
-    const lower = new THREE.Color(0x72ddf5), upper = new THREE.Color(0x0e121a), colour = new THREE.Color();
+    const obsidian = new THREE.Color(0x0e131d), iceGlow = new THREE.Color(0x72ddf5), colour = new THREE.Color();
     const up = new THREE.Vector3(0, 1, 0);
-    for (let j = 0; j < 30; j++) {
-      const a = (j * TAU) / 30 + Q(j) * 0.3;
-      const r = 1.6 + Q(j + 40) * 3.3;
-      const len = (2.4 + Q(j + 7) * 3.5) * (1.18 - (r - 1.6) / 12);
-      const lean = 0.12 + Q(j + 9) * 0.4;
+
+    // Total 38 duri beragam ukuran: bongkahan besar di pusat + duri tajam melesat menyebar
+    for (let j = 0; j < 38; j++) {
+      const isCore = j < 8; // 8 bongkahan lempeng batu es raksasa di tengah
+      const a = (j * TAU) / 30 + Q(j * 3) * 0.75;
+      const r = isCore ? 0.6 + Q(j + 20) * 1.8 : 1.8 + Q(j + 40) * 3.4;
+      const len = isCore 
+        ? (3.6 + Q(j + 7) * 2.8) 
+        : (1.8 + Q(j + 13) * 3.2) * (1.15 - (r - 1.8) / 10);
+      const width = isCore ? (0.42 + Q(j + 2) * 0.24) : (0.20 + Q(j + 5) * 0.16);
+      
+      // Kemiringan alami: duri menyembur keluar dari titik ledakan dengan sudut dinamis
+      const lean = isCore ? (0.10 + Q(j + 9) * 0.22) : (0.28 + Q(j + 11) * 0.48);
       const p = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
       const d = new THREE.Vector3(Math.cos(a) * lean, 1, Math.sin(a) * lean).normalize();
-      const geo = crystal(0.25 + Q(j + 3) * 0.22, len, 6, 0.13, 0.8);
+      
+      const geo = crystal(width, len, isCore ? 7 : 5, 0.14, isCore ? 1.3 : 0.85);
       const ps = geo.getAttribute("position");
       const colours = new Float32Array(ps.count * 3);
       for (let n = 0; n < ps.count; n++) {
+        // Rasio 3:2 -> 60% dasar duri hitam obsidian pekat, 40% ujung meruncing biru es menyala
         const h = Math.max(0, Math.min(1, ps.getY(n) / len));
-        colour.copy(lower).lerp(upper, Math.min(1, h * 1.35));
+        colour.copy(obsidian).lerp(iceGlow, Math.min(1, Math.max(0, (h - 0.48) / 0.42)));
         colours[n * 3] = colour.r; colours[n * 3 + 1] = colour.g; colours[n * 3 + 2] = colour.b;
       }
       geo.setAttribute("color", new THREE.BufferAttribute(colours, 3));
       geo.applyMatrix4(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(up, d), new THREE.Vector3(1, 1, 1)));
       geos.push(geo);
-      glowPb.aim(crystal(0.1, len * 0.32, 5, 0.18), 0x8ceaff, [p.x, 0, p.z], [d.x, d.y, d.z], 1, "glow");
+
+      // Urat kristal es menyala di punggung duri
+      glowPb.aim(crystal(width * 0.38, len * 0.45, 4, 0.2), 0x98edff, [p.x, 0.1, p.z], [d.x, d.y, d.z], 1, "glow");
     }
     const g = new THREE.Group();
     const merged = mergeGeometries(geos);
