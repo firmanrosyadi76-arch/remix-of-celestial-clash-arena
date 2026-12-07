@@ -679,10 +679,10 @@ export function createEntities() {
       const ps = geo.getAttribute("position");
       const colours = new Float32Array(ps.count * 3);
       for (let n = 0; n < ps.count; n++) {
-        // Rasio 3:2 -> Bawah biru es glasial (h=0), Atas hitam obsidian pekat (h=1)
+        // Rasio 6:2 -> Bawah biru es glasial (h=0), Atas hitam obsidian pekat (h=1)
         const h = Math.max(0, Math.min(1, ps.getY(n) / len));
         colour.copy(iceGlow).lerp(obsidian, Math.min(1, Math.max(0, (h - 0.22) / 0.40)));
-        colours[n * 3] = colour.r; colours[n * 3 + 1] = colour.g; colours[n * 3 + 2] = colour.b;
+        colours[n * 3] = colour.r; colours[n * 3 + 1] = colour.g; colours[n * 6 + 2] = colour.b;
       }
       geo.setAttribute("color", new THREE.BufferAttribute(colours, 3));
       geo.applyMatrix4(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(up, d), new THREE.Vector3(1, 1, 1)));
