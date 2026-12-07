@@ -989,12 +989,14 @@ function gilgamesh(): HeroView {
   sk.add(tor(0.05, 0.016, TAU, 10), G, [0, -0.06, -0.19], [0, 0, 0]).add(gem(0.03, 0.08), G, [0, -0.13, -0.2]);
   sk.build(r.hips);
 
-  // ---- Greaves zirah kaki dengan taji lutut ----
+    // ---- Greaves zirah kaki dengan taji lutut (turun ke bawah) ----
   for (const leg of [r.legL, r.legR])
     new PB()
-      .add(tube(0.12, 0.11, 0.38, 1.15), G, [0, 0.2, 0], Z, [1, 1, 0.85])
-      .add(gem(0.05, 0.14), G2, [0, 0.36, 0.12])
-      .aim(shard(0.06, 0.16), G, [0, 0.38, 0.14], [0, 0.3, 0.9])
+      .add(cyl(0.085, 0.07, 0.42, 7), G, [0, -0.64, 0])
+      .add(box(0.012, 0.36, 0.01), LINE, [0, -0.64, 0.085])
+      .aim(shard(0.07, 0.18), G, [0, -0.4, 0.07], [0, 0.5, 1])
+      .add(box(0.12, 0.06, 0.24), G2, [0, -0.88, 0.05])
+      .aim(cone(0.05, 0.14, 4), G, [0, -0.88, 0.18], [0, 0, 1])
       .build(leg);
 
   // ---- Gauntlet tangan & lilitan Rantai Enkidu pada lengan kiri ----
@@ -1031,7 +1033,7 @@ function gilgamesh(): HeroView {
   return {
     root: r.root,
     update(g, a, emit) {
-      walkPose(r, a, 0.35, 0.25);
+      walkPose(r, a, 0.04, 0.06);
       // Pijakan Vimana berputar halus & mengambang
       vim.rotation.y = a.t * 0.6;
       vim.scale.setScalar(1 + Math.sin(a.t * 3) * 0.04);
