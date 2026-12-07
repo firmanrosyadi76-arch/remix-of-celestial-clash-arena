@@ -394,8 +394,8 @@ export function createEntities() {
   const goldSwords = inst(weaponGeos[0]!, m.lit, 24);
   const portalGeo = new PB().add(tor(1, 0.08, TAU, 28), GOLD, Z, Z, 1, "glow").add(tor(0.72, 0.04, TAU, 24), PALE, Z, Z, 1, "glow").add(tor(0.45, 0.03, TAU, 20), GOLD, Z, Z, 1, "glow").geometry("glow")!;
   const portalDisc = new THREE.CircleGeometry(0.95, 24);
-  const portals = inst(portalGeo, m.glow, 128);
-  const portalCores = inst(portalDisc, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), 128);
+  const portals = inst(portalGeo, m.glow, 256);
+  const portalCores = inst(portalDisc, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), 256);
   const linkMat = new THREE.MeshToonMaterial({ color: 0xe8dcb0, gradientMap: m.grad, transparent: true, opacity: 1 });
   const links = inst(new THREE.TorusGeometry(0.16, 0.045, 5, 10), linkMat, GIL_R.chains * 24);
   const spearMat = new THREE.MeshBasicMaterial({ color: 0xffd257, transparent: true, opacity: 1 });
@@ -1221,7 +1221,7 @@ export function createEntities() {
     // ---- Gilgamesh: dome portals, flying and stuck weapons, Enkidu chains
     let np = 0;
     const portal = (x: number, y: number, z: number, tx: number, ty: number, tz: number, s: number) => {
-      if (np >= 128 || s <= 0.01) return;
+      if (np >= 256 || s <= 0.01) return;
       o.position.set(x, y, z);
       _tg.set(tx, ty, tz);
       o.lookAt(_tg);
