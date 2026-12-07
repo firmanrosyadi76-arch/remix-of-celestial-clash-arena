@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FX, type Fx, type Game } from "../engine";
 import { CAP_Q, GIL_E, GIL_Q, GIL_R, PEGASUS } from "../rules";
-import { PALETTE, PB, box, cone, crystal, cyl, gem, glowSprite, mats, outline, shard, sph, tor, type V3 } from "./builders";
+import { PALETTE, PB, box, cone, crystal, cyl, gem, glowSprite, mats, oct, outline, shard, sph, tor, type V3 } from "./builders";
 import { addLance, buildHeroes, type Anim } from "./heroes";
 import { batGeo, bruteGeo, buildBosses, shamanGeo, type BossRig } from "./bosses";
 
