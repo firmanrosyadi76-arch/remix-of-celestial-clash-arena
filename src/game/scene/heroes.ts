@@ -922,7 +922,6 @@ function gilgamesh(): HeroView {
   }
 
   // 3. Mahkota Spiky Utama (Tegak & menyapu ke atas-belakang khas Gilgamesh)
-  // Lapisan Puncak Tengah (Center Crest - Spikes paling tinggi menjulang)
   const crestSpikes = [
     { y: 0.18, z: 0.07, h: 0.28, dir: [0, 0.95, -0.28], col: HAIR_HI, w: 0.052 },
     { y: 0.19, z: 0.01, h: 0.32, dir: [0, 0.92, -0.38], col: HAIR, w: 0.056 },
@@ -933,14 +932,12 @@ function gilgamesh(): HeroView {
     hd.aim(cone(s.w, s.h, 4), s.col, [0, s.y, s.z], s.dir as [number, number, number]);
   }
 
-  // Lapisan Sayap Spikes Kanan & Kiri (Flares diagonal khas siluet Extella)
+  // Lapisan Sayap Spikes Kanan & Kiri
   for (const s of [1, -1]) {
-    // Spike atas samping
     hd.aim(cone(0.048, 0.27, 4), HAIR, [s * 0.07, 0.18, 0.04], [s * 0.45, 0.9, -0.32]);
     hd.aim(cone(0.046, 0.28, 4), HAIR_HI, [s * 0.09, 0.17, -0.02], [s * 0.55, 0.85, -0.4]);
     hd.aim(cone(0.044, 0.24, 4), HAIR_SH, [s * 0.08, 0.14, -0.08], [s * 0.5, 0.75, -0.55]);
 
-    // Spike pelipis luar
     hd.aim(cone(0.042, 0.22, 4), HAIR, [s * 0.14, 0.13, 0.01], [s * 0.75, 0.75, -0.35]);
     hd.aim(cone(0.038, 0.19, 4), HAIR_SH, [s * 0.13, 0.10, -0.06], [s * 0.7, 0.65, -0.5]);
 
@@ -950,7 +947,7 @@ function gilgamesh(): HeroView {
       .add(oct(0.02), GL, [s * 0.17, -0.1, 0], Z, 1, "glow");
   }
 
-  // Tengkuk belakang (Rapi & tidak menggembung)
+  // Tengkuk belakang
   for (let i = 0; i < 4; i++) {
     const a = -0.6 + (i * 1.2) / 3;
     hd.aim(cone(0.038, 0.16, 4), HAIR_SH, [Math.sin(a) * 0.08, 0.04, -0.13], [Math.sin(a) * 0.3, -0.2, -0.95]);
@@ -984,9 +981,9 @@ function gilgamesh(): HeroView {
     .add(box(0.12, 0.5, 0.02), G2, [0, -0.3, 0.17])
     .add(box(0.01, 0.44, 0.024), LINE, [0, -0.3, 0.17]);
   for (let i = 0; i < 3; i++) sk.add(gem(0.012, 0.03), 0x1a2050, [0, -0.2 - i * 0.12, 0.183]);
-  for (let i = 0; i < 6; i++) {
-    const a = PI - 1.25 + (i * 2.5) / 5;
-    sk.aim(crystal(0.14, 0.95 + R(i + 3) * 0.2, 4, 0.5, 0.15), i % 2 ? RED : RED2, [Math.sin(a) * 0.22, -0.05, Math.cos(a) * 0.17], [Math.sin(a) * 0.35, -1, Math.cos(a) * 0.35]);
+  for (let i = 0; i < 8; i++) {
+    const a = -0.65 + (i * 1.3) / 7;
+    sk.aim(crystal(0.09, 0.72 + R(i) * 0.15, 4, 0.5, 0.12), i % 2 ? RED : RED2, [Math.sin(a) * 0.17, -0.08, -0.14 - Math.cos(a) * 0.05], [Math.sin(a) * 0.35, -1, -0.4]);
   }
   for (const s of [1, -1]) sk.aim(crystal(0.12, 0.85, 4, 0.5, 0.15), RED, [s * 0.2, -0.05, 0.04], [s * 0.45, -1, 0.05]);
   sk.add(tor(0.05, 0.016, TAU, 10), G, [0, -0.06, -0.19], [0, 0, 0]).add(gem(0.03, 0.08), G, [0, -0.13, -0.2]);
@@ -1015,81 +1012,73 @@ function gilgamesh(): HeroView {
   chn.build(r.armL);
 
   // ---- Pijakan Vimana (Riak konsentris emas melayang di bawah kaki) ----
-  const vimana = new Group();
-  new PB()
-    .add(tor(0.55, 0.018, TAU, 24), GL, [0, 0, 0], [PI / 2, 0, 0], [1, 1, 1], 1, "glow")
-    .add(tor(0.38, 0.014, TAU, 20), G, [0, 0.02, 0], [PI / 2, 0, 0], [1, 1, 1], 1, "glow")
-    .add(tor(0.22, 0.01, TAU, 16), GL, [0, 0.03, 0], [PI / 2, 0, 0], [1, 1, 1], 1, "glow")
-    .build(vimana);
-  const vHalo = glowSprite(GL, 1.6, 0.45);
-  vHalo.position.set(0, 0.02, 0);
-  vHalo.scale.set(1.5, 1.5, 1);
-  vimana.add(vHalo);
-  vimana.position.set(0, -0.92, 0);
-  r.root.add(vimana);
+  const vim = grp(r.root, 0, 0, 0);
+  const vb = new PB();
+  for (let i = 0; i < 3; i++) vb.add(tor(0.4 + i * 0.22, 0.012, TAU, 32), i === 1 ? GL : G, [0, 0, 0], [PI / 2, 0, 0], 1, "glow");
+  vb.build(vim);
+  const vglow = glowSprite(0xffd866, 2.4, 0.35);
+  vglow.position.y = 0.05;
+  vim.add(vglow);
 
-  // Halo aura emas lembut di dada
-  const aura = glowSprite(GL, 1.2, 0.3);
+  // Aura emas lembut
+  const aura = glowSprite(GL, 1.4, 0.25);
   aura.position.set(0, 0.35, 0);
   r.torso.add(aura);
 
   // Pedang Pemecah Ruang - Ea (terpasang di tangan kanan, aktif saat Enuma Elish)
-  const ea = buildEa();
-  ea.name = "gil_ea";
-  ea.visible = false;
-  ea.position.set(0, -0.32, 0.05);
-  ea.rotation.x = PI;
-  r.armR.add(ea);
+  const { ea, segs, glow } = buildEa(r.armR);
 
   return {
-    ...r,
-    update(phase, t, dt) {
-      vimana.rotation.y += dt * 0.6;
-      aura.material.opacity = 0.25 + Math.sin(t * 3.5) * 0.08;
+    root: r.root,
+    update(g, a, emit) {
+      walkPose(r, a, 0.35, 0.25);
+      // Pijakan Vimana berputar halus & mengambang
+      vim.rotation.y = a.t * 0.6;
+      vim.scale.setScalar(1 + Math.sin(a.t * 3) * 0.04);
+      aura.material.opacity = g.gate || g.ea ? 0.35 : 0.2 + Math.sin(a.t * 3.5) * 0.06;
 
-      if (phase === "attack") {
-        r.armR.rotation.x = -1.15;
-        r.armR.rotation.z = -0.25;
-        r.armL.rotation.x = 0.35;
-        r.armL.rotation.z = 0.2;
-        r.head.rotation.y = 0.05;
-      } else if (phase === "gate") {
-        r.armR.rotation.x = -0.95;
-        r.armR.rotation.z = -0.7;
-        r.armL.rotation.x = -0.95;
-        r.armL.rotation.z = 0.7;
-        r.head.rotation.x = -0.15;
-      } else if (phase.startsWith("ea_")) {
-        const segA = ea.getObjectByName("ea_seg_0");
-        const segB = ea.getObjectByName("ea_seg_1");
-        const segC = ea.getObjectByName("ea_seg_2");
-        const fast = phase === "ea_spin" ? 40 : phase === "ea_strike" ? 18 : 6;
-        if (segA) segA.rotation.y += dt * fast;
-        if (segB) segB.rotation.y -= dt * fast;
-        if (segC) segC.rotation.y += dt * fast;
-
-        if (phase === "ea_rise" || phase === "ea_spin") {
-          r.armR.rotation.x = -2.35;
-          r.armR.rotation.z = -0.35;
-          r.armL.rotation.x = 0.2;
-          r.armL.rotation.z = 0.45;
+      const e = g.ea;
+      ea.visible = !!e;
+      if (e) {
+        const T1 = 0.5, T2 = 1.8;
+        if (e.t < T1) {
+          r.armR.rotation.set(-1.4, 0, -0.1);
+          r.armL.rotation.set(0.2, 0, 0.45);
+        } else if (e.t < T2) {
+          r.armR.rotation.set(-PI + 0.15, 0, -0.1);
+          r.armL.rotation.set(0.2, 0, 0.45);
           r.head.rotation.x = -0.35;
         } else {
-          r.armR.rotation.x = -0.45;
-          r.armR.rotation.z = -0.15;
-          r.torso.rotation.x = 0.2;
+          r.armR.rotation.set(-0.45, 0, -0.15);
+          r.armL.rotation.set(0.3, 0, 0.3);
           r.head.rotation.x = 0.25;
+          r.torso.rotation.x = 0.2;
         }
+        const fast = e.t < T1 ? 6 : 40;
+        segs.forEach((sg, i) => (sg.rotation.y += a.dt * fast * (i % 2 ? -1 : 1) * (1 + i * 0.3)));
+        glow.material.opacity = e.t < T1 ? (e.t / T1) * 0.4 : 0.75 + Math.sin(a.t * 40) * 0.2;
+        glow.scale.setScalar(e.t < T1 ? 1.2 : 2.6);
+        if (Math.random() < 0.7) emit(4, g.p.x, g.p.y + 1.8, g.p.z, 2, 3, 0, 0.35, 0.25);
+      } else if (g.gate) {
+        // Gate of Babylon pose
+        r.armR.rotation.set(-0.95, 0, -0.7);
+        r.armL.rotation.set(-0.95, 0, 0.7);
+        r.head.rotation.x = -0.15;
+      } else if (a.k >= 0 || a.cast > 0) {
+        // Hands-free basic attack pointing
+        r.armR.rotation.set(-1.15, 0, -0.25);
+        r.armL.rotation.set(0.35, 0, 0.2);
+        r.head.rotation.y = 0.05;
+        if (Math.random() < 0.4) emit(1, g.p.x + Math.sin(g.p.yaw) * 0.7, g.p.y + 1.5, g.p.z + Math.cos(g.p.yaw) * 0.7, 1, 1.5, 0, 0.3, 0.2);
       } else {
-        // Sikap angkuh tangan santai melayang di atas Vimana
-        const sw = Math.sin(t * 1.8) * 0.04;
-        r.armR.rotation.x = 0.12 + sw;
-        r.armR.rotation.z = -0.18;
-        r.armL.rotation.x = 0.15 - sw;
-        r.armL.rotation.z = 0.22;
-        r.head.rotation.x = -0.06;
-        r.head.rotation.y = Math.sin(t * 0.9) * 0.08;
+        // Pose angkuh santai melayang di atas Vimana
+        const sw = Math.sin(a.t * 1.8) * 0.04;
+        r.armR.rotation.set(0.12 + sw, 0, -0.18);
+        r.armL.rotation.set(0.15 - sw, 0, 0.22);
+        r.head.rotation.set(-0.06, Math.sin(a.t * 0.9) * 0.08, 0);
+        r.body.position.y += Math.sin(a.t * 1.6) * 0.03;
       }
+      if (Math.random() < 0.2) emit(1, g.p.x + (Math.random() - 0.5) * 1.2, g.p.y + 0.1, g.p.z + (Math.random() - 0.5) * 1.2, 1, 0.5, -0.4, 0.8, 0.14);
     },
   };
 }
@@ -1099,3 +1088,4 @@ export function buildHeroes(): HeroView[] {
   for (const h of all) outline(h.root);
   return all;
 }
+
