@@ -32,13 +32,28 @@ export function criticalHit(base: number, buffed: boolean, roll: number) {
 export const PEGASUS = { dur: 14, rise: 0.8, dive: 0.75, high: 7.5, back: 5, dmg: 540, r: 5, entry: 320, entryR: 8, radiance: 1.1, beams: 6, beamDmg: 440, beamR: 2.6, tempest: 380, tempestR: 8, nova: 900, novaR: 12 };
 /** Gilgamesh basic attack: three golden swords from mini portals per 0.4 s volley. */
 export const GIL_ATK = { swords: 3, dmg: 120, interval: 0.4, speed: 34 };
-/** Gate of Babylon: 100 dome portals fire 200 weapons over 8 s. Cooldown counts after the barrage ends. */
-export const GIL_E = { portals: 100, weapons: 200, dur: 8, cd: 5, dmg: 150, hitR: 1.7, rMin: 18, rMax: 25, yMin: 4, yMax: 16, spacing: 3.5, speed: 42, hover: 5, stuck: 0.7 };
+// Gate of Babylon: durasi tembak 6 detik, jeda cooldown setelah barrage selesai tinggal 1.5 detik (total cooldown siklus hanya 7.5s)
+export const GIL_E = {
+  portals: 150,
+  weapons: 250,
+  dur: 6,
+  cd: 1.5,
+  dmg: 150,
+  hitR: 1.7,
+  rMin: 18,
+  rMax: 25,
+  yMin: 4,
+  yMax: 16,
+  spacing: 3.5,
+  speed: 48,
+  hover: 5,
+  stuck: 0.6,
+};
 export const GIL_E_CD = GIL_E.dur + GIL_E.cd;
-/** Chains of Enkidu: 10 chains, hard stun 5 s (bosses too), shields off, +25% damage taken; visuals fade out by 8 s. */
+/** Chains of Enkidu: 15 chains, hard stun 5 s (bosses too), shields off, +25% damage taken; visuals fade out by 8 s. */
 export const GIL_R = { chains: 10, bind: 5, fade: 8, r: 7, vuln: 0.25, dmgMin: 300, dmgMax: 500 };
-/** Enuma Elish: rise, 0.5 s slow motion, Ea spins up, then a 20,000 arena-wide detonation. */
-export const GIL_Q = { nuke: 20000, rise: 0.5, spin: 1.3, strike: 0.6, slow: 0.5, slowScale: 0.3, height: 14 };
+/** Enuma Elish: rise, 0.5 s slow motion, Ea spins up, then a 25,000 arena-wide detonation. */
+export const GIL_Q = { nuke: 25000, rise: 0.5, spin: 1.3, strike: 0.6, slow: 0.5, slowScale: 0.3, height: 14 };
 /** Damage multiplier from Divine Punishment. */
 export function divinePunishment(base: number, marked: boolean) {
   return marked ? base * (1 + GIL_R.vuln) : base;
