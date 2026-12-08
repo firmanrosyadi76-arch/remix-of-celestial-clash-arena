@@ -19,13 +19,12 @@ export const BossTestModal: React.FC<Props> = ({ game, open, onClose }) => {
   if (!open) return null;
 
   const teleportTo = (wave: number) => {
-    game.wave = wave;
-    game.enemies = [];
-    game.proj = [];
-    game.hero.hp = game.hero.maxHp;
-    game.worldBossDefeated = false;
-    onClose();
-  };
+  game.wave = wave;
+  game.enemies = [];
+  game.proj = [];
+  game.hp = game.maxHp; // <- Gunakan game.hp, bukan game.hero.hp
+  onClose();
+};
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
