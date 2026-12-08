@@ -1,3 +1,4 @@
+import { BossTestModal } from "./Bosstestmodal";
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
 import { Crown, Heart, Link2, Mountain, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from "lucide-react";
 import { useHud } from "./store";
