@@ -6,7 +6,8 @@ export const MOVE_SPEED = 7.5;
 export const DASH = { speed: 27, dur: 0.22, cd: 0.9, iframe: 0.38 };
 export const ANA_LANCE_LIFESTEAL = 0.08;
 export const BOSS_EVERY = 5;
-export const WORLD_BOSS_EVERY = 20; // 5 Boss di lantai 20, 40, 60, 80, 100!
+export const BOSS_EVERY = 5;
+export const WORLD_BOSS_STAGES = [25, 50, 75, 100] as const;
 export const FINAL_STAGE = 100;
 /** Anastasya's E: lance flight. Freezes the whole arena on cast, then anything that comes within `auraR`. */
 export const ANA_E = { dur: 15, freezeAll: 3.5, auraR: 6, auraFreeze: 0.6, lance: [145, 160, 180, 325] };
@@ -129,38 +130,31 @@ export function ascension(k: number) {
 }
 
 export function isWorldBossWave(wave: number) {
-  return wave > 0 && wave <= FINAL_STAGE && wave % WORLD_BOSS_EVERY === 0;
+  return (WORLD_BOSS_STAGES as readonly number[]).includes(wave);
 }
 export function isBossWave(wave: number) {
   return wave > 0 && wave <= FINAL_STAGE && wave % BOSS_EVERY === 0;
 }
 /** 0..2 are the rotating mini-bosses; 3..6 are the Stage 25/50/75/100 World Bosses. */
 export function bossType(wave: number) {
-  if (isWorldBossWave(wave)) return 3 + Math.floor(wave / WORLD_BOSS_EVERY) - 1;
+  const wIdx = WORLD_BOSS_STAGES.indexOf(wave as 25 | 50 | 75 | 100);
+  if (wIdx >= 0) return 3 + wIdx;
   return (Math.max(1, Math.floor(wave / BOSS_EVERY)) - 1) % BOSSES.length;
 }
 
-/** Enemy kinds: 0 slime, 1 goblin, 2 boss, 3 bat, 4 brute, 5 shaman. */
-export const ENEMY_STATS = [
-  { hp: 80, atk: 34, r: 0.7, speed: 3.2 },
-  { hp: 130, atk: 48, r: 0.6, speed: 4.4 },
-  { hp: 2600, atk: 150, r: 2.4, speed: 3 },
-  { hp: 55, atk: 26, r: 0.5, speed: 6.2 },
-  { hp: 420, atk: 90, r: 1.2, speed: 2.3 },
-  { hp: 100, atk: 40, r: 0.6, speed: 3 },
-] as const;
 export const BOSSES = [
   { name: "Iblis Bara", hp: 2600, atk: 150, r: 2.4, speed: 3 },
   { name: "Malaikat Maut", hp: 2300, atk: 165, r: 2, speed: 3.8 },
   { name: "Naga Jurang", hp: 3000, atk: 155, r: 2.6, speed: 3.2 },
 ] as const;
+
 export const WORLD_BOSSES = [
-  { name: "Amethyst Geode Titan", title: "Titan of the Crystal Chasm", hp: 12000, atk: 230, r: 3.4, speed: 2.8 },
-  { name: "Frostfang Ice Dragon", title: "Emperor of Glacial Peak", hp: 20000, atk: 275, r: 3.8, speed: 3.4 },
-  { name: "Volcanic Molten Colossus", title: "Lord of the Caldera", hp: 28000, atk: 320, r: 3.8, speed: 2.4 },
-  { name: "Abyssal Singularity Colossus", title: "Void Event Horizon", hp: 36000, atk: 360, r: 3.6, speed: 3.3 },
-  { name: "Chronos Celestial God", title: "Raja Terakhir - Dewa Waktu", hp: 50000, atk: 420, r: 3.8, speed: 3.5 },
+  { name: "Gorgon Kristal Purba", title: "Crystalline Chimera", hp: 12000, atk: 230, r: 3.4, speed: 3.1 },
+  { name: "Colossus Obsidian", title: "Titan of the Dark Frost", hp: 21000, atk: 285, r: 3.8, speed: 2.25 },
+  { name: "Naga Void Bintang Mati", title: "Abyssal Void Dragon", hp: 30000, atk: 330, r: 3.7, speed: 3.4 },
+  { name: "Archon of Cataclysm", title: "Raja Terakhir", hp: 46000, atk: 390, r: 3.5, speed: 3.2 },
 ] as const;
+
 export function bossDef(boss: number) {
   return boss >= 3 ? WORLD_BOSSES[boss - 3]! : BOSSES[boss]!;
 }
@@ -168,7 +162,7 @@ export function bossDef(boss: number) {
 export function waveSpec(wave: number) {
   const boss = isBossWave(wave);
   const world = isWorldBossWave(wave);
-  const total = world ? 5 + Math.floor(wave / WORLD_BOSS_EVERY) : boss ? 3 + Math.floor(wave / BOSS_EVERY) : Math.min(4 + Math.floor(wave * 1.4), 20);
+  const total = world ? 7 + Math.floor(wave / 25) : boss ? 5 + Math.floor(wave / 10) : Math.min(4 + Math.floor(wave * 1.4), 20);
   let left = total;
   const take = (n: number) => {
     const v = Math.max(0, Math.min(n, left));
@@ -187,9 +181,6 @@ export function waveSpec(wave: number) {
     bats,
     brutes,
     shamans,
-    hpMul: 1 + 0.2 * (wave - 1),
-    atkMul: 1 + 0.1 * (wave - 1),
-    bossHpMul: 1 + 0.07 * (wave - 1),
   };
 }
 
