@@ -232,11 +232,17 @@ export function Hud() {
 
       {/* status */}
       <div className="absolute top-2 left-2 w-[min(64vw,340px)] rounded-xl bg-ink/45 px-2.5 py-1.5 backdrop-blur-sm">
-        <div className="flex items-baseline gap-2 drop-shadow">
-          <span className="font-display text-xl font-bold">Wave {s.wave}</span>
-          <span className="text-xs text-primary-foreground/85">{s.left} musuh · {s.kills} kill</span>
-        </div>
-        <div className="mt-1 flex items-center gap-2">
+              <div className="flex items-baseline gap-2 drop-shadow">
+        <span className="font-display text-xl font-bold">Wave {s.wave}</span>
+        <span className="text-xs text-primary-foreground/85">{s.left} musuh · {s.kills} kill</span>
+        <button
+          onClick={() => setTestOpen(true)}
+          className="pointer-events-auto ml-auto rounded bg-boss/80 px-2 py-0.5 text-xs font-bold text-white hover:bg-boss"
+        >
+          ⚔️ Uji Boss
+        </button>
+      </div>
+      <div className="mt-1 flex items-center gap-2">
           <Heart className="size-4 shrink-0 fill-hp text-hp" />
           <div className="relative h-4 min-w-0 flex-1 overflow-hidden rounded-full border border-primary-foreground/50 bg-ink/60">
             <div className="h-full rounded-full bg-hp transition-[width] duration-150" style={{ width: `${hpFrac * 100}%` }} />
@@ -331,5 +337,7 @@ export function Hud() {
         {hero.eName}{hero.rName ? ` · ${hero.rName}` : ""} · {hero.qName}
       </p>
     </div>
+)}
+<BossTestModal game={game} open={testOpen} onClose={() => setTestOpen(false)} />
   );
 }
