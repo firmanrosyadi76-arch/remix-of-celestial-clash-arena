@@ -1,6 +1,26 @@
+
 import { BossTestModal } from "./Bosstestmodal";
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPE } from "react";
-import { Crown, Heart, Link2, Mountain, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from "lucide-react";
+import type { Game } from "../engine";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type PointerEvent as RPE,
+} from "react";
+import {
+  Crown,
+  Heart,
+  Link2,
+  Mountain,
+  Snowflake,
+  Sparkles,
+  Sun,
+  Sword,
+  Wind,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { useHud } from "./store";
 import { DASH, FINAL_STAGE, GIL_R, HEROES, SWITCH_CD, RIN_E } from "./rules";
 import { held, input, joy } from "./input";
@@ -8,16 +28,39 @@ import { initAudio } from "./audio";
 import { begin, toMenu } from "./Game";
 import { Button } from "@/components/ui/button";
 
-const LOOK: { icon: LucideIcon; text: string; ring: string; bg: string }[] = [
+const LOOK: {
+  icon: LucideIcon;
+  text: string;
+  ring: string;
+  bg: string;
+}[] = [
   { icon: Snowflake, text: "text-cryo", ring: "border-cryo", bg: "bg-cryo" },
   { icon: Sun, text: "text-holy", ring: "border-holy", bg: "bg-holy" },
   { icon: Mountain, text: "text-obsidian", ring: "border-obsidian", bg: "bg-obsidian" },
   { icon: Zap, text: "text-electro", ring: "border-electro", bg: "bg-electro" },
-  { icon: Crown, text: "text-holy", ring: "border-holy shadow-[0_0_14px_var(--color-holy)]", bg: "bg-holy" },
+  {
+    icon: Crown,
+    text: "text-holy",
+    ring: "border-holy shadow-[0_0_14px_var(--color-holy)]",
+    bg: "bg-holy",
+  },
 ];
+
 const JOY_R = 46;
 
-function Btn({ onPress, onRelease, cd = 0, max = 1, lit = false, size, pos, ring, label, hint, children }: {
+function Btn({
+  onPress,
+  onRelease,
+  cd = 0,
+  max = 1,
+  lit = false,
+  size,
+  pos,
+  ring,
+  label,
+  hint,
+  children,
+}: {
   onPress: () => void;
   onRelease?: () => void;
   cd?: number;
@@ -31,12 +74,15 @@ function Btn({ onPress, onRelease, cd = 0, max = 1, lit = false, size, pos, ring
   children: ReactNode;
 }) {
   const frac = Math.min(cd / max, 1);
+
   const stop = (e: RPE) => {
     e.stopPropagation();
     e.preventDefault();
   };
+
   return (
-    <Button variant="ghost"
+    <Button
+      variant="ghost"
       type="button"
       aria-label={label}
       onPointerDown={(e) => {
@@ -51,15 +97,28 @@ function Btn({ onPress, onRelease, cd = 0, max = 1, lit = false, size, pos, ring
       onPointerLeave={() => onRelease?.()}
       onPointerCancel={() => onRelease?.()}
       onContextMenu={(e) => e.preventDefault()}
-      className={`pointer-events-auto absolute ${pos} ${size} ${ring} flex touch-none items-center justify-center overflow-hidden rounded-full border-2 bg-ink/55 text-primary-foreground shadow-lg backdrop-blur-sm transition-transform active:scale-90 ${lit ? "ring-4 ring-primary-foreground/70" : ""}`}
+      className={`pointer-events-auto absolute ${pos} ${size} ${ring} flex touch-none items-center justify-center overflow-hidden rounded-full border-2 bg-ink/55 text-primary-foreground shadow-lg backdrop-blur-sm transition-transform active:scale-90 ${
+        lit ? "ring-4 ring-primary-foreground/70" : ""
+      }`}
     >
       {children}
+
       {cd > 0.05 && (
-        <span className="absolute inset-0 flex items-center justify-center text-sm font-bold" style={{ background: `conic-gradient(transparent ${(1 - frac) * 360}deg, oklch(0.2 0.04 265 / 0.78) 0)` }}>
+        <span
+          className="absolute inset-0 flex items-center justify-center text-sm font-bold"
+          style={{
+            background: `conic-gradient(transparent ${(1 - frac) * 360}deg, oklch(0.2 0.04 265 / 0.78) 0)`,
+          }}
+        >
           {cd >= 1 ? Math.ceil(cd) : cd.toFixed(1)}
         </span>
       )}
-      {hint && <span className="absolute bottom-0.5 hidden text-[9px] font-bold tracking-wider text-primary-foreground/80 pointer-fine:block">{hint}</span>}
+
+      {hint && (
+        <span className="absolute bottom-0.5 hidden text-[9px] font-bold tracking-wider text-primary-foreground/80 pointer-fine:block">
+          {hint}
+        </span>
+      )}
     </Button>
   );
 }
@@ -67,25 +126,39 @@ function Btn({ onPress, onRelease, cd = 0, max = 1, lit = false, size, pos, ring
 function Joystick() {
   const knob = useRef<HTMLDivElement>(null);
   const id = useRef(-1);
+
   const set = (e: RPE<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
+
     let dx = e.clientX - (r.left + r.width / 2);
     let dy = e.clientY - (r.top + r.height / 2);
+
     const l = Math.hypot(dx, dy);
+
     if (l > JOY_R) {
       dx *= JOY_R / l;
       dy *= JOY_R / l;
     }
+
     joy.x = dx / JOY_R;
     joy.y = -dy / JOY_R;
-    if (knob.current) knob.current.style.transform = `translate(${dx}px, ${dy}px)`;
+
+    if (knob.current) {
+      knob.current.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
   };
+
   const end = (e: RPE<HTMLDivElement>) => {
     if (e.pointerId !== id.current) return;
+
     id.current = -1;
     joy.x = joy.y = 0;
-    if (knob.current) knob.current.style.transform = "";
+
+    if (knob.current) {
+      knob.current.style.transform = "";
+    }
   };
+
   return (
     <div
       aria-label="Joystick gerak"
@@ -103,25 +176,49 @@ function Joystick() {
       onPointerUp={end}
       onPointerCancel={end}
     >
-      <div ref={knob} className="size-14 rounded-full border-2 border-primary-foreground/80 bg-primary-foreground/45 shadow-lg" />
+      <div
+        ref={knob}
+        className="size-14 rounded-full border-2 border-primary-foreground/80 bg-primary-foreground/45 shadow-lg"
+      />
     </div>
   );
 }
 
-function Overlay({ title, sub, cta, children, secondary }: { title: string; sub: string; cta: string; children?: ReactNode; secondary?: ReactNode }) {
+function Overlay({
+  title,
+  sub,
+  cta,
+  children,
+  secondary,
+}: {
+  title: string;
+  sub: string;
+  cta: string;
+  children?: ReactNode;
+  secondary?: ReactNode;
+}) {
   return (
     <div className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-5 bg-linear-to-b from-ink/30 via-ink/55 to-ink/85 px-6 text-center text-primary-foreground">
-      <p className="text-xs font-bold tracking-[0.35em] text-holy uppercase">{sub}</p>
-      <h1 className="font-display text-4xl font-bold tracking-wide drop-shadow-lg sm:text-6xl">{title}</h1>
+      <p className="text-xs font-bold tracking-[0.35em] text-holy uppercase">
+        {sub}
+      </p>
+
+      <h1 className="font-display text-4xl font-bold tracking-wide drop-shadow-lg sm:text-6xl">
+        {title}
+      </h1>
+
       {children}
+
       <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-        <Button variant="ghost"
+        <Button
+          variant="ghost"
           type="button"
           onClick={begin}
           className="rounded-full border-2 border-holy bg-holy/90 px-10 py-3 font-display text-lg font-bold tracking-widest text-ink shadow-xl transition-transform hover:scale-105 active:scale-95"
         >
           {cta}
         </Button>
+
         {secondary}
       </div>
     </div>
@@ -130,23 +227,31 @@ function Overlay({ title, sub, cta, children, secondary }: { title: string; sub:
 
 function formatTime(seconds: number) {
   const total = Math.floor(seconds);
+
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function Hud() {
+export function Hud({ game }: { game: Game }) {
   const s = useHud();
+
   const [flash, setFlash] = useState(false);
   const [testOpen, setTestOpen] = useState(false);
+
   const lastHp = useRef(s.hp);
+
   useEffect(() => {
     if (s.hp < lastHp.current - 1) setFlash(true);
     lastHp.current = s.hp;
   }, [s.hp]);
+
   useEffect(() => {
     if (!flash) return undefined;
+
     const t = setTimeout(() => setFlash(false), 160);
+
     return () => clearTimeout(t);
   }, [flash]);
+
   useEffect(() => {
     if (s.phase !== "playing") {
       held.touch = held.mouse = false;
@@ -154,15 +259,24 @@ export function Hud() {
     }
   }, [s.phase]);
 
-  if (s.phase === "menu")
+  if (s.phase === "menu") {
     return (
-      <Overlay title="Skyfrost Arena" sub="Lima pahlawan · satu arena langit" cta="MULAI">
+      <Overlay
+        title="Skyfrost Arena"
+        sub="Lima pahlawan · satu arena langit"
+        cta="MULAI"
+      >
         <div className="grid max-w-md grid-cols-2 gap-2 text-left text-sm">
           {HEROES.map((h, i) => {
             const L = LOOK[i]!;
+
             return (
-              <div key={h.name} className={`flex items-center gap-2 rounded-xl border ${L.ring} bg-ink/60 px-3 py-2`}>
+              <div
+                key={h.name}
+                className={`flex items-center gap-2 rounded-xl border ${L.ring} bg-ink/60 px-3 py-2`}
+              >
                 <L.icon className={`size-5 shrink-0 ${L.text}`} />
+
                 <div className="min-w-0">
                   <p className="truncate font-bold">{h.name}</p>
                   <p className={`text-xs ${L.text}`}>{h.element}</p>
@@ -171,15 +285,21 @@ export function Hud() {
             );
           })}
         </div>
+
         <p className="hidden max-w-md text-xs leading-relaxed text-primary-foreground/80 pointer-fine:block">
-          WASD gerak · Klik / J serang · E skill · Q burst · Spasi dash · 1–4 ganti hero · Mouse putar kamera
+          WASD gerak · Klik / J serang · E skill · Q burst · Spasi dash · 1–4
+          ganti hero · Mouse putar kamera
         </p>
+
         <p className="max-w-xs text-xs leading-relaxed text-primary-foreground/80 pointer-fine:hidden">
-          Joystick kiri untuk gerak, geser layar untuk memutar kamera, tombol kanan untuk menyerang.
+          Joystick kiri untuk gerak, geser layar untuk memutar kamera, tombol
+          kanan untuk menyerang.
         </p>
       </Overlay>
     );
-  if (s.phase === "victory")
+  }
+
+  if (s.phase === "victory") {
     return (
       <Overlay
         title="Dunia Skyfrost Selamat"
@@ -199,6 +319,7 @@ export function Hud() {
         <div className="flex size-14 items-center justify-center rounded-full border border-holy/70 bg-holy/10 text-holy shadow-lg">
           <Sparkles className="size-7" />
         </div>
+
         <div className="grid w-full max-w-sm grid-cols-2 gap-2 sm:max-w-md sm:grid-cols-4">
           {[
             { label: "Stage", value: String(FINAL_STAGE) },
@@ -206,20 +327,39 @@ export function Hud() {
             { label: "Boss", value: String(s.stacks) },
             { label: "Waktu", value: formatTime(s.time) },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-holy/35 bg-ink/65 px-3 py-3 backdrop-blur-sm">
-              <p className="font-display text-xl font-bold text-holy">{stat.value}</p>
-              <p className="mt-1 text-[10px] font-bold tracking-[0.18em] text-primary-foreground/70 uppercase">{stat.label}</p>
+            <div
+              key={stat.label}
+              className="rounded-xl border border-holy/35 bg-ink/65 px-3 py-3 backdrop-blur-sm"
+            >
+              <p className="font-display text-xl font-bold text-holy">
+                {stat.value}
+              </p>
+
+              <p className="mt-1 text-[10px] font-bold tracking-[0.18em] text-primary-foreground/70 uppercase">
+                {stat.label}
+              </p>
             </div>
           ))}
         </div>
       </Overlay>
     );
-  if (s.phase === "dead")
+  }
+
+  if (s.phase === "dead") {
     return (
-      <Overlay title="Kamu Gugur" sub={`Wave ${s.wave} · ${s.kills} musuh dikalahkan`} cta="MAIN LAGI">
-        {s.stacks > 0 && <p className="text-sm text-holy">Boss Slayer Ascension ×{s.stacks}</p>}
+      <Overlay
+        title="Kamu Gugur"
+        sub={`Wave ${s.wave} · ${s.kills} musuh dikalahkan`}
+        cta="MAIN LAGI"
+      >
+        {s.stacks > 0 && (
+          <p className="text-sm text-holy">
+            Boss Slayer Ascension ×{s.stacks}
+          </p>
+        )}
       </Overlay>
     );
+  }
 
   const hero = HEROES[s.active]!;
   const st = s.heroes[s.active]!;
@@ -227,117 +367,269 @@ export function Hud() {
   const hpFrac = Math.max(0, Math.min(1, s.hp / s.maxHp));
 
   return (
-    <div className="pointer-events-none absolute inset-0 text-primary-foreground">
-      <div className={`absolute inset-0 bg-boss/30 transition-opacity duration-150 ${flash ? "opacity-100" : "opacity-0"}`} />
+    <>
+      <div className="pointer-events-none absolute inset-0 text-primary-foreground">
+        <div
+          className={`absolute inset-0 bg-boss/30 transition-opacity duration-150 ${
+            flash ? "opacity-100" : "opacity-0"
+          }`}
+        />
 
-      {/* status */}
-      <div className="absolute top-2 left-2 w-[min(64vw,340px)] rounded-xl bg-ink/45 px-2.5 py-1.5 backdrop-blur-sm">
-              <div className="flex items-baseline gap-2 drop-shadow">
-        <span className="font-display text-xl font-bold">Wave {s.wave}</span>
-        <span className="text-xs text-primary-foreground/85">{s.left} musuh · {s.kills} kill</span>
-        <button
-          onClick={() => setTestOpen(true)}
-          className="pointer-events-auto ml-auto rounded bg-boss/80 px-2 py-0.5 text-xs font-bold text-white hover:bg-boss"
-        >
-          ⚔️ Uji Boss
-        </button>
-      </div>
-      <div className="mt-1 flex items-center gap-2">
-          <Heart className="size-4 shrink-0 fill-hp text-hp" />
-          <div className="relative h-4 min-w-0 flex-1 overflow-hidden rounded-full border border-primary-foreground/50 bg-ink/60">
-            <div className="h-full rounded-full bg-hp transition-[width] duration-150" style={{ width: `${hpFrac * 100}%` }} />
-            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-primary-foreground drop-shadow">
-              {Math.ceil(s.hp)} / {Math.round(s.maxHp)}
+        {/* status */}
+        <div className="absolute top-2 left-2 w-[min(64vw,340px)] rounded-xl bg-ink/45 px-2.5 py-1.5 backdrop-blur-sm">
+          <div className="flex items-baseline gap-2 drop-shadow">
+            <span className="font-display text-xl font-bold">
+              Wave {s.wave}
+            </span>
+
+            <span className="text-xs text-primary-foreground/85">
+              {s.left} musuh · {s.kills} kill
+            </span>
+
+            {/* Tombol Uji Boss */}
+            <button
+              type="button"
+              onClick={() => setTestOpen(true)}
+              className="pointer-events-auto ml-auto rounded border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500/30 active:scale-95"
+            >
+              ⚔️ Uji Boss
+            </button>
+          </div>
+
+          <div className="mt-1 flex items-center gap-2">
+            <Heart className="size-4 shrink-0 fill-hp text-hp" />
+
+            <div className="relative h-4 min-w-0 flex-1 overflow-hidden rounded-full border border-primary-foreground/50 bg-ink/60">
+              <div
+                className="h-full rounded-full bg-hp transition-[width] duration-150"
+                style={{ width: `${hpFrac * 100}%` }}
+              />
+
+              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-primary-foreground drop-shadow">
+                {Math.ceil(s.hp)} / {Math.round(s.maxHp)}
+              </span>
+            </div>
+          </div>
+
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-bold drop-shadow">
+            <L.icon className={`size-3.5 ${L.text}`} />
+            <span>{hero.name}</span>
+            <span className={L.text}>{hero.element}</span>
+
+            {s.stacks > 0 && (
+              <span className="ml-1 flex items-center gap-0.5 rounded-full bg-holy px-1.5 text-[10px] text-ink">
+                <Sparkles className="size-3" />×{s.stacks}
+              </span>
+            )}
+          </p>
+        </div>
+
+        {/* status effects */}
+        {(s.covenant > 0 ||
+          s.pegasus > 0 ||
+          s.gate > 0 ||
+          s.bound > 0) && (
+          <div className="absolute top-[5.3rem] left-3 flex flex-col gap-1 text-[10px] font-bold sm:top-[5.6rem]">
+            {s.covenant > 0 && (
+              <span className="flex items-center gap-1 text-holy drop-shadow">
+                <Sparkles className="size-3" />
+                CR +{RIN_E.critRate * 100}% · CDM +
+                {RIN_E.critDamage * 100}% · {Math.ceil(s.covenant)}s
+                <Heart className="size-3 text-hp" />
+              </span>
+            )}
+
+            {s.gate > 0 && (
+              <span className="flex items-center gap-1 text-holy drop-shadow">
+                <Crown className="size-3" />
+                Gate of Babylon · {Math.ceil(s.gate)}s
+              </span>
+            )}
+
+            {s.bound > 0 && (
+              <span className="flex items-center gap-1 text-holy drop-shadow">
+                <Link2 className="size-3" />
+                Divine Punishment +{GIL_R.vuln * 100}% ·{" "}
+                {Math.ceil(s.bound)}s
+              </span>
+            )}
+
+            {s.pegasus > 0 && (
+              <span className="flex items-center gap-1 text-holy drop-shadow">
+                <Sun className="size-3" />
+                Pegasus · {Math.ceil(s.pegasus)}s
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* boss */}
+        {s.boss && (
+          <div className="absolute top-[8.5rem] right-20 left-3 sm:top-4 sm:right-auto sm:left-1/2 sm:w-[420px] sm:-translate-x-1/2">
+            <p className="text-center font-display text-sm font-bold tracking-widest text-boss drop-shadow">
+              {s.boss.name.toUpperCase()}
+            </p>
+
+            <div className="h-3 overflow-hidden rounded-full border border-primary-foreground/50 bg-ink/60">
+              <div
+                className="h-full bg-boss transition-[width] duration-150"
+                style={{
+                  width: `${Math.max(
+                    0,
+                    (s.boss.hp / s.boss.max) * 100
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* banner */}
+        {s.banner && (
+          <div
+            key={s.banner}
+            className="absolute inset-x-0 top-[28%] animate-in text-center duration-300 fade-in zoom-in-75"
+          >
+            <span className="font-display text-3xl font-bold tracking-widest text-holy drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] sm:text-5xl">
+              {s.banner}
             </span>
           </div>
+        )}
+
+        {/* party */}
+        <div className="absolute top-3 right-3 flex flex-col gap-2">
+          {HEROES.map((h, i) => {
+            const H = LOOK[i]!;
+            const on = i === s.active;
+
+            return (
+              <Button
+                variant="ghost"
+                key={h.name}
+                type="button"
+                aria-label={`Ganti ke ${h.name}`}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  initAudio();
+                  input.switchTo = i;
+                }}
+                className={`pointer-events-auto relative flex size-12 touch-none items-center justify-center overflow-hidden rounded-xl border-2 ${H.ring} ${
+                  on
+                    ? `${H.bg} text-ink scale-110`
+                    : "bg-ink/55 text-primary-foreground"
+                } shadow-lg backdrop-blur-sm transition-transform`}
+              >
+                <H.icon className="size-6" />
+                <span className="absolute top-0 left-1 text-[9px] font-bold">
+                  {i + 1}
+                </span>
+
+                {!on && s.switchCd > 0.05 && (
+                  <span
+                    className="absolute inset-0 bg-ink/60"
+                    style={{
+                      height: `${(s.switchCd / SWITCH_CD) * 100}%`,
+                    }}
+                  />
+                )}
+              </Button>
+            );
+          })}
         </div>
-        <p className="mt-1 flex items-center gap-1.5 text-xs font-bold drop-shadow">
-          <L.icon className={`size-3.5 ${L.text}`} />
-          <span>{hero.name}</span>
-          <span className={L.text}>{hero.element}</span>
-          {s.stacks > 0 && (
-            <span className="ml-1 flex items-center gap-0.5 rounded-full bg-holy px-1.5 text-[10px] text-ink">
-              <Sparkles className="size-3" />×{s.stacks}
+
+        {/* controls */}
+        <Joystick />
+
+        <Btn
+          label="Serang"
+          hint="KLIK"
+          size="size-20"
+          pos="right-4 bottom-6"
+          ring="border-primary-foreground/80"
+          onPress={() => (held.touch = true)}
+          onRelease={() => (held.touch = false)}
+        >
+          <Sword className="size-9" />
+        </Btn>
+
+        <Btn
+          label={
+            s.active === 2 && st.eT > 0
+              ? "Skill: Obsidian Plunge"
+              : `Skill: ${hero.eName}`
+          }
+          hint="E"
+          size="size-14"
+          pos="right-[6.5rem] bottom-5"
+          ring={L.ring}
+          cd={s.active === 2 && st.eT > 0 ? 0 : st.eCd}
+          max={hero.eCd}
+          lit={st.eT > 0}
+          onPress={() => (input.skill = true)}
+        >
+          {s.active === 2 && st.eT > 0 ? (
+            <Sword className={`size-6 rotate-180 ${L.text}`} />
+          ) : (
+            <span className={`font-display text-xl font-bold ${L.text}`}>
+              E
             </span>
           )}
+        </Btn>
+
+        <Btn
+          label={`Burst: ${hero.qName}`}
+          hint="Q"
+          size="size-16"
+          pos="right-[5.5rem] bottom-[5.5rem]"
+          ring={L.ring}
+          cd={st.qCd}
+          max={hero.qCd}
+          lit={st.qT > 0}
+          onPress={() => (input.burst = true)}
+        >
+          <L.icon className={`size-8 ${L.text}`} />
+        </Btn>
+
+        {hero.rName && (
+          <Btn
+            label={`Skill: ${hero.rName}`}
+            hint="R"
+            size="size-12"
+            pos="right-[10.5rem] bottom-6"
+            ring={L.ring}
+            cd={st.rCd}
+            max={hero.rCd ?? 1}
+            onPress={() => (input.skill2 = true)}
+          >
+            <Link2 className={`size-5 ${L.text}`} />
+          </Btn>
+        )}
+
+        <Btn
+          label="Dash"
+          hint="SPASI"
+          size="size-14"
+          pos="right-3 bottom-[7.25rem]"
+          ring="border-primary-foreground/60"
+          cd={s.dashCd}
+          max={DASH.cd}
+          onPress={() => (input.dash = true)}
+        >
+          <Wind className="size-6" />
+        </Btn>
+
+        <p className="absolute right-[14rem] bottom-2 hidden text-[10px] text-primary-foreground/75 drop-shadow sm:block">
+          {hero.eName}
+          {hero.rName ? ` · ${hero.rName}` : ""} · {hero.qName}
         </p>
       </div>
 
-      {(s.covenant > 0 || s.pegasus > 0 || s.gate > 0 || s.bound > 0) && (
-        <div className="absolute top-[5.3rem] left-3 flex flex-col gap-1 text-[10px] font-bold sm:top-[5.6rem]">
-          {s.covenant > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Sparkles className="size-3" /> CR +{RIN_E.critRate * 100}% · CDM +{RIN_E.critDamage * 100}% · {Math.ceil(s.covenant)}s <Heart className="size-3 text-hp" /></span>}
-          {s.gate > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Crown className="size-3" /> Gate of Babylon · {Math.ceil(s.gate)}s</span>}
-          {s.bound > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Link2 className="size-3" /> Divine Punishment +{GIL_R.vuln * 100}% · {Math.ceil(s.bound)}s</span>}
-          {s.pegasus > 0 && <span className="flex items-center gap-1 text-holy drop-shadow"><Sun className="size-3" /> Pegasus · {Math.ceil(s.pegasus)}s</span>}
-        </div>
-      )}
-
-      {/* boss */}
-      {s.boss && (
-        <div className="absolute top-[8.5rem] right-20 left-3 sm:top-4 sm:right-auto sm:left-1/2 sm:w-[420px] sm:-translate-x-1/2">
-          <p className="text-center font-display text-sm font-bold tracking-widest text-boss drop-shadow">{s.boss.name.toUpperCase()}</p>
-          <div className="h-3 overflow-hidden rounded-full border border-primary-foreground/50 bg-ink/60">
-            <div className="h-full bg-boss transition-[width] duration-150" style={{ width: `${Math.max(0, (s.boss.hp / s.boss.max) * 100)}%` }} />
-          </div>
-        </div>
-      )}
-
-      {/* banner */}
-      {s.banner && (
-        <div key={s.banner} className="absolute inset-x-0 top-[28%] animate-in text-center duration-300 fade-in zoom-in-75">
-          <span className="font-display text-3xl font-bold tracking-widest text-holy drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)] sm:text-5xl">{s.banner}</span>
-        </div>
-      )}
-
-      {/* party */}
-      <div className="absolute top-3 right-3 flex flex-col gap-2">
-        {HEROES.map((h, i) => {
-          const H = LOOK[i]!;
-          const on = i === s.active;
-          return (
-            <Button variant="ghost"
-              key={h.name}
-              type="button"
-              aria-label={`Ganti ke ${h.name}`}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                initAudio();
-                input.switchTo = i;
-              }}
-              className={`pointer-events-auto relative flex size-12 touch-none items-center justify-center overflow-hidden rounded-xl border-2 ${H.ring} ${on ? `${H.bg} text-ink scale-110` : "bg-ink/55 text-primary-foreground"} shadow-lg backdrop-blur-sm transition-transform`}
-            >
-              <H.icon className="size-6" />
-              <span className="absolute top-0 left-1 text-[9px] font-bold">{i + 1}</span>
-              {!on && s.switchCd > 0.05 && <span className="absolute inset-0 bg-ink/60" style={{ height: `${(s.switchCd / SWITCH_CD) * 100}%` }} />}
-            </Button>
-          );
-        })}
-      </div>
-
-      {/* controls */}
-      <Joystick />
-      <Btn label="Serang" hint="KLIK" size="size-20" pos="right-4 bottom-6" ring="border-primary-foreground/80" onPress={() => (held.touch = true)} onRelease={() => (held.touch = false)}>
-        <Sword className="size-9" />
-      </Btn>
-      <Btn label={s.active === 2 && st.eT > 0 ? "Skill: Obsidian Plunge" : `Skill: ${hero.eName}`} hint="E" size="size-14" pos="right-[6.5rem] bottom-5" ring={L.ring} cd={s.active === 2 && st.eT > 0 ? 0 : st.eCd} max={hero.eCd} lit={st.eT > 0} onPress={() => (input.skill = true)}>
-        {s.active === 2 && st.eT > 0 ? <Sword className={`size-6 rotate-180 ${L.text}`} /> : <span className={`font-display text-xl font-bold ${L.text}`}>E</span>}
-      </Btn>
-      <Btn label={`Burst: ${hero.qName}`} hint="Q" size="size-16" pos="right-[5.5rem] bottom-[5.5rem]" ring={L.ring} cd={st.qCd} max={hero.qCd} lit={st.qT > 0} onPress={() => (input.burst = true)}>
-        <L.icon className={`size-8 ${L.text}`} />
-      </Btn>
-      {hero.rName && (
-        <Btn label={`Skill: ${hero.rName}`} hint="R" size="size-12" pos="right-[10.5rem] bottom-6" ring={L.ring} cd={st.rCd} max={hero.rCd ?? 1} onPress={() => (input.skill2 = true)}>
-          <Link2 className={`size-5 ${L.text}`} />
-        </Btn>
-      )}
-      <Btn label="Dash" hint="SPASI" size="size-14" pos="right-3 bottom-[7.25rem]" ring="border-primary-foreground/60" cd={s.dashCd} max={DASH.cd} onPress={() => (input.dash = true)}>
-        <Wind className="size-6" />
-      </Btn>
-      <p className="absolute right-[14rem] bottom-2 hidden text-[10px] text-primary-foreground/75 drop-shadow sm:block">
-        {hero.eName}{hero.rName ? ` · ${hero.rName}` : ""} · {hero.qName}
-      </p>
-    </div>
-)}
-<BossTestModal game={game} open={testOpen} onClose={() => setTestOpen(false)} />
+      {/* Boss Test Modal - berada di luar wrapper HUD */}
+      <BossTestModal
+        game={game}
+        open={testOpen}
+        onClose={() => setTestOpen(false)}
+      />
+    </>
   );
 }
