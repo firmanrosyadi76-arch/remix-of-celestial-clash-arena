@@ -136,6 +136,7 @@ function formatTime(seconds: number) {
 export function Hud() {
   const s = useHud();
   const [flash, setFlash] = useState(false);
+  const [testOpen, setTestOpen] = useState(false);
   const lastHp = useRef(s.hp);
   useEffect(() => {
     if (s.hp < lastHp.current - 1) setFlash(true);
