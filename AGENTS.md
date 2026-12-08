@@ -43,3 +43,4 @@ use the editor.
 - Boss body materials are opaque depth-writing shells; translucent casting effects are separate pooled visuals so silhouettes stay readable.
 - Gate portal orientation and weapon targeting prioritize the same living, spawned boss, including world bosses, so visuals agree with the barrage.
 - Enkidu spear bases use the pure `enkiduSpearPose` rule; chains span the full portal-to-base distance with bounded instancing so long chains do not disconnect.
+- Ea charge arcs follow the named `ea-charge-tip` world transform after hero posing; pooled charge/release visuals do not change damage or cinematic timing.

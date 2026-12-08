@@ -867,6 +867,8 @@ function pierro(): HeroView {
 function buildEa(parent: THREE.Object3D) {
   const ea = grp(parent, 0, -0.62, 0);
   ea.rotation.x = PI;
+  const tip = grp(ea, 0, 1.55, 0);
+  tip.name = "ea-charge-tip";
   new PB()
     .add(cyl(0.035, 0.035, 0.3, 6), 0x2a1f14, [0, 0.05, 0])
     .add(cyl(0.12, 0.12, 0.05, 6), 0xd9a63a, [0, 0.22, 0])
@@ -1077,8 +1079,7 @@ function gilgamesh(): HeroView {
         const fast = e.t < T1 ? 6 : 40;
         segs.forEach((sg, i) => (sg.rotation.y += a.dt * fast * (i % 2 ? -1 : 1) * (1 + i * 0.3)));
         glow.material.opacity = e.t < T1 ? (e.t / T1) * 0.4 : 0.75 + Math.sin(a.t * 40) * 0.2;
-        glow.scale.setScalar(e.t < T1 ? 1.2 : 2.6);
-        if (Math.random() < 0.7) emit(4, g.p.x, g.p.y + 1.8, g.p.z, 2, 3, 0, 0.35, 0.25);
+        glow.scale.setScalar(e.t < T1 ? 1.6 : 3.5);
       } else if (g.gate) {
         // Gate of Babylon: kedua tangan membentang megah di udara seperti awal
         r.armR.rotation.set(-0.95, 0, -0.7);

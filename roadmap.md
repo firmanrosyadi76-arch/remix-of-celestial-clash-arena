@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Petir mengikuti ujung Ea yang diangkat; pelepasan memiliki sorotan energi, pusaran lebih lebar, dan petir bercabang. Pengisian/ledakan dicek di preview, 25 tes lolos.
 - [x] Perbaiki kode tempelan Capitano; game, gunung, dan duri tampil tanpa error di preview.
 - [x] Gate fokus boss/world boss, aura emas diperjelas, dan mata tombak Enkidu sebagian tertanam; 25 tes lolos, Gate + rantai diverifikasi bersamaan di preview.
 - [x] Ulti Capitano: 3 monolit 3× lebih besar, berdiri 5 detik, lalu meledak menjadi duri panjang bergradasi dengan AoE diperluas. (kode + tes sudah selaras)

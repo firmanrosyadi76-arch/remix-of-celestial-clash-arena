@@ -444,6 +444,17 @@ export function createEntities() {
     root.add(h.root);
   }
   const anim: Anim = { walk: 0, mv: 0, k: -1, step: 0, t: 0, dt: 0, cast: 0 };
+  // Charge lightning follows the posed weapon tip, not a guessed torso height.
+  const eaTip = heroes[4]?.root.getObjectByName("ea-charge-tip");
+  const eaPoint = new THREE.Vector3();
+  const eaCharge = new THREE.Group();
+  const eaArcs = Array.from({ length: 6 }, () => {
+    const core = createBolt(0xffe4c8, 0.055);
+    const glow = createBolt(0xff2518, 0.22, true);
+    eaCharge.add(glow.mesh, core.mesh);
+    return { core, glow };
+  });
+  root.add(eaCharge);
 
   const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, n: number) => {
     const im = new THREE.InstancedMesh(geo, mat, n);
@@ -1039,7 +1050,7 @@ pool(FX.OBSPIKES, 6, (i) => {
   // Enuma Elish: a red-black spatial rupture storm from the sky to the arena
   pool(FX.RUPTURE, 1, () => {
     const g = new THREE.Group();
-    const layers: [number, number, number, boolean][] = [[16, 3, 0x150307, false], [13, 2.2, 0xff2a14, true], [9, 1.2, 0xff8a5a, true]];
+    const layers: [number, number, number, boolean][] = [[19, 4, 0x150307, false], [15, 3, 0xff2a14, true], [10, 1.6, 0xff8a5a, true]];
     for (const [top, bot, c, add] of layers) {
       const geo = new THREE.CylinderGeometry(top, bot, 34, 28, 6, true);
       geo.translate(0, 17, 0);
@@ -1047,17 +1058,39 @@ pool(FX.OBSPIKES, 6, (i) => {
       g.add(me);
     }
     g.add(swirl(0xff2a14, 18));
+    const beam = createBolt(0xffe3bd, 0.36), beamGlow = createBolt(0xff2518, 1.15, true);
+    g.add(beamGlow.mesh, beam.mesh);
+    const forks = Array.from({ length: 6 }, () => {
+      const arc = createBolt(0xff5235, 0.12, true);
+      g.add(arc.mesh);
+      return arc;
+    });
+    g.userData["release"] = { beam, beamGlow, forks };
     return g;
   }, (ob, f, k, t) => {
     ob.position.set(f.x, 0, f.z);
-    const grow = Math.min(1, f.t / 0.6);
+    const grow = Math.min(1, f.t / 0.28);
     ob.scale.set(0.3 + grow * 0.7, grow, 0.3 + grow * 0.7);
     ob.children.forEach((c, i) => {
+      if (i > 3) return;
       c.rotation.y = t * (i % 2 ? -5 : 7) * (i + 1) * 0.4;
       const mt = matOf(c);
       mt.opacity = (i === 3 ? 0.9 : i === 0 ? 0.55 : 0.75) * Math.min(1, (1 - k) * 3);
     });
     ob.children[3]!.position.y = 0.12;
+    const release = ob.userData["release"] as { beam: ReturnType<typeof createBolt>; beamGlow: ReturnType<typeof createBolt>; forks: ReturnType<typeof createBolt>[] };
+    const width = ob.scale.x, height = Math.max(0.01, ob.scale.y);
+    const x = (f.x2 - f.x) / width, y = f.y2 / height, z = (f.z2 - f.z) / width;
+    const flash = Math.max(0, 1 - f.t / 0.85);
+    release.beam.set(x, y, z, 0, 0.4, 0, 1.8, 0.38);
+    release.beamGlow.set(x, y, z, 0, 0.4, 0, 2.2, 1.3);
+    matOf(release.beam.mesh).opacity = flash;
+    matOf(release.beamGlow.mesh).opacity = flash * 0.7;
+    release.forks.forEach((arc, i) => {
+      const a = i * TAU / 6 + t * 0.6;
+      arc.set(Math.cos(a) * 7, 20 + Math.sin(t * 8 + i) * 4, Math.sin(a) * 7, Math.cos(a + 0.7) * 13, 0.2, Math.sin(a + 0.7) * 13, 2.8);
+      matOf(arc.mesh).opacity = Math.min(1, (1 - k) * 3) * (0.55 + Math.sin(t * 25 + i) * 0.2);
+    });
     halo(f.x, 6, f.z, 26 * (1 - k), 4, 0.6);
     if (Math.random() < 0.8) {
       const a = Math.random() * TAU, rr = Math.random() * 10;
@@ -1150,6 +1183,24 @@ pool(FX.OBSPIKES, 6, (i) => {
       h.root.scale.set(s, 1 + pop, s);
       h.update(g, anim, emit);
     });
+    eaCharge.visible = !!g.ea && g.ea.t < GIL_Q.rise + GIL_Q.spin && g.active === 4;
+    if (eaCharge.visible && eaTip && g.ea) {
+      eaTip.updateWorldMatrix(true, false);
+      eaTip.getWorldPosition(eaPoint);
+      const power = Math.min(1, g.ea.t / GIL_Q.rise);
+      eaArcs.forEach(({ core, glow }, i) => {
+        const a = i * TAU / 6 + t * (i % 2 ? -1.3 : 1.3);
+        const radius = (2.8 + Math.sin(t * 11 + i) * 0.8) * power;
+        const x = eaPoint.x + Math.cos(a) * radius, z = eaPoint.z + Math.sin(a) * radius;
+        const y = eaPoint.y + (1.2 + i % 3 * 1.3) * power;
+        core.set(eaPoint.x, eaPoint.y, eaPoint.z, x, y, z, 1.1 * power, 0.065);
+        glow.set(eaPoint.x, eaPoint.y, eaPoint.z, x, y, z, 1.4 * power, 0.24);
+        matOf(core.mesh).opacity = power * (0.8 + Math.sin(t * 36 + i) * 0.2);
+        matOf(glow.mesh).opacity = power * 0.55;
+      });
+      halo(eaPoint.x, eaPoint.y + 0.5, eaPoint.z, 5.5 * power, 4, 0.65);
+      emit(4, eaPoint.x, eaPoint.y, eaPoint.z, 2, 3, -1.5, 0.5, 0.22);
+    }
     if (g.phase !== "menu") shadow(p.x, p.z, 0.55 * Math.max(0.4, 1 - p.y * 0.2));
     if (p.dashT > 0) emit(g.active === 2 ? 2 : g.active === 3 ? 3 : g.active === 1 || g.active === 4 ? 1 : 0, p.x, p.y + 0.9, p.z, 3, 2, 0, 0.35, 0.3);
 

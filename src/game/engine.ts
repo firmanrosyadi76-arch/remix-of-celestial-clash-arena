@@ -779,13 +779,14 @@ function gilUpdate(g: Game, dt: number, real: number) {
     ea.t += real;
     p.iframe = Math.max(p.iframe, 0.2);
     const T1 = GIL_Q.rise, T2 = T1 + GIL_Q.spin, T3 = T2 + GIL_Q.strike;
-    if (ea.t > T1 && ea.t < T2 && rnd() < 0.5) {
-      const a = rnd() * Math.PI * 2;
-      bolt(g, p.x, p.y + 2.2, p.z, p.x + Math.cos(a) * 3, p.y + 1 + rnd() * 3, p.z + Math.sin(a) * 3, 4, 1.4);
-      if (rnd() < 0.3) sfx(g, "thunder");
+    if (ea.t > T1 && ea.t < T2 && Math.floor(ea.t / 0.16) !== Math.floor((ea.t - real) / 0.16)) {
+      sfx(g, "thunder");
     }
     if (ea.t >= T2 && ea.t - real < T2) {
-      addFx(g, FX.RUPTURE, ea.x, 0, ea.z, GIL_Q.strike + 1.6, 1, 0, 4);
+      const rupture = addFx(g, FX.RUPTURE, ea.x, 0, ea.z, GIL_Q.strike + 2, 1, 0, 4);
+      rupture.x2 = p.x;
+      rupture.y2 = p.y + 3.8;
+      rupture.z2 = p.z;
       g.shake = Math.max(g.shake, 0.6);
     }
     if (ea.t >= T3 && !ea.boom) {
