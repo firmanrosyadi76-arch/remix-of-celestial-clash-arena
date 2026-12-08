@@ -7,14 +7,6 @@ export const DASH = { speed: 27, dur: 0.22, cd: 0.9, iframe: 0.38 };
 export const ANA_LANCE_LIFESTEAL = 0.08;
 export const BOSS_EVERY = 5;
 export const WORLD_BOSS_EVERY = 20; // 5 Boss di lantai 20, 40, 60, 80, 100!
-
-export const WORLD_BOSSES = [
-  { name: "Amethyst Geode Titan", title: "Titan of the Crystal Chasm", hp: 12000, atk: 230, r: 3.4, speed: 2.8 },
-  { name: "Frostfang Ice Dragon", title: "Emperor of Glacial Peak", hp: 20000, atk: 275, r: 3.8, speed: 3.4 },
-  { name: "Volcanic Molten Colossus", title: "Lord of the Caldera", hp: 28000, atk: 320, r: 3.8, speed: 2.4 },
-  { name: "Abyssal Singularity Colossus", title: "Void Event Horizon", hp: 36000, atk: 360, r: 3.6, speed: 3.3 },
-  { name: "Chronos Celestial God", title: "Raja Terakhir - Dewa Waktu", hp: 50000, atk: 420, r: 3.8, speed: 3.5 },
-] as const;
 export const FINAL_STAGE = 100;
 /** Anastasya's E: lance flight. Freezes the whole arena on cast, then anything that comes within `auraR`. */
 export const ANA_E = { dur: 15, freezeAll: 3.5, auraR: 6, auraFreeze: 0.6, lance: [145, 160, 180, 325] };
@@ -163,10 +155,11 @@ export const BOSSES = [
   { name: "Naga Jurang", hp: 3000, atk: 155, r: 2.6, speed: 3.2 },
 ] as const;
 export const WORLD_BOSSES = [
-  { name: "Gorgon Kristal Purba", title: "Crystalline Chimera", hp: 12000, atk: 230, r: 3.4, speed: 3.1 },
-  { name: "Colossus Obsidian", title: "Titan of the Dark Frost", hp: 21000, atk: 285, r: 3.8, speed: 2.25 },
-  { name: "Naga Void Bintang Mati", title: "Abyssal Void Dragon", hp: 30000, atk: 330, r: 3.7, speed: 3.4 },
-  { name: "Archon of Cataclysm", title: "Raja Terakhir", hp: 46000, atk: 390, r: 3.5, speed: 3.2 },
+  { name: "Amethyst Geode Titan", title: "Titan of the Crystal Chasm", hp: 12000, atk: 230, r: 3.4, speed: 2.8 },
+  { name: "Frostfang Ice Dragon", title: "Emperor of Glacial Peak", hp: 20000, atk: 275, r: 3.8, speed: 3.4 },
+  { name: "Volcanic Molten Colossus", title: "Lord of the Caldera", hp: 28000, atk: 320, r: 3.8, speed: 2.4 },
+  { name: "Abyssal Singularity Colossus", title: "Void Event Horizon", hp: 36000, atk: 360, r: 3.6, speed: 3.3 },
+  { name: "Chronos Celestial God", title: "Raja Terakhir - Dewa Waktu", hp: 50000, atk: 420, r: 3.8, speed: 3.5 },
 ] as const;
 export function bossDef(boss: number) {
   return boss >= 3 ? WORLD_BOSSES[boss - 3]! : BOSSES[boss]!;
