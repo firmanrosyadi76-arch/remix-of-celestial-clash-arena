@@ -1097,13 +1097,14 @@ pool(FX.OBSPIKES, 6, (i) => {
       emit(4, f.x + Math.cos(a) * rr, Math.random() * 14, f.z + Math.sin(a) * rr, 2, 6, 0, 0.5, 0.35);
     }
   });
+    // --- Retakan magma & badai petir pasca dentuman Ea ---
   const crackGeo = (() => {
     const cb = new PB();
     for (let i = 0; i < 18; i++) {
       let a = (i * TAU) / 18 + Math.sin(i * 7.1) * 0.2, rr = 0.6;
-      while (rr < 22) {
-        const len = 1.2 + ((Math.sin(i * 31 + rr) + 1) * 0.9);
-        const w = 0.22 * (1 - rr / 26);
+      while (rr < 24) {
+        const len = 1.3 + ((Math.sin(i * 31 + rr) + 1) * 0.95);
+        const w = 0.26 * (1 - rr / 28);
         cb.add(new THREE.PlaneGeometry(w, len), 0xffffff, [Math.cos(a) * (rr + len / 2), 0, Math.sin(a) * (rr + len / 2)], [-PI / 2, 0, -a + PI / 2], 1, "glow");
         rr += len * 0.95;
         a += Math.sin(i * 3.3 + rr) * 0.18;
@@ -1111,6 +1112,86 @@ pool(FX.OBSPIKES, 6, (i) => {
     }
     return cb.geometry("glow")!;
   })();
+
+  // FX.CRACKS: Retakan magma + petir merambat ke seluruh arena
+  pool(FX.CRACKS, 1, () => {
+    const g = new THREE.Group();
+    // 1. Lapisan retakan tanah (merah crimson luar + oranye-emas inti)
+    const baseMesh = new THREE.Mesh(crackGeo, addV(0xff1f12));
+    const coreMesh = new THREE.Mesh(crackGeo, addV(0xffaa44));
+    coreMesh.scale.set(0.92, 1, 0.92);
+    coreMesh.position.y = 0.01;
+    g.add(baseMesh, coreMesh);
+
+    // 2. 12 Petir merayap di tanah menyebar ke seluruh arena
+    const groundArcs = Array.from({ length: 12 }, () => {
+      const glow = createBolt(0xff2a18, 0.32, true);
+      const core = createBolt(0xfff2c0, 0.09, true);
+      g.add(glow.mesh, core.mesh);
+      return { glow, core };
+    });
+
+    // 3. 8 Petir vertikal meloncat dari tanah ke udara
+    const skyArcs = Array.from({ length: 8 }, () => {
+      const arc = createBolt(0xff5533, 0.16, true);
+      g.add(arc.mesh);
+      return arc;
+    });
+
+    g.userData["cracksFx"] = { baseMesh, coreMesh, groundArcs, skyArcs };
+    return g;
+  }, (ob, f, k, t) => {
+    ob.position.set(f.x, 0.07, f.z);
+    ob.rotation.y = f.yaw;
+    const grow = Math.min(1, f.t / 0.22);
+    ob.scale.set(grow, 1, grow);
+
+    const fade = Math.max(0, 1 - k * k);
+    const fx = ob.userData["cracksFx"] as {
+      baseMesh: THREE.Mesh;
+      coreMesh: THREE.Mesh;
+      groundArcs: { glow: ReturnType<typeof createBolt>; core: ReturnType<typeof createBolt> }[];
+      skyArcs: ReturnType<typeof createBolt>[];
+    };
+
+    matOf(fx.baseMesh).opacity = fade * 0.95;
+    matOf(fx.coreMesh).opacity = fade * (0.6 + Math.sin(t * 18) * 0.25);
+
+    // Petir tanah menyambar menyusuri retakan (radius hingga 22m)
+    fx.groundArcs.forEach(({ glow, core }, i) => {
+      const angle = (i * TAU) / 12 + Math.sin(i * 3.7 + Math.floor(t * 14)) * 0.15;
+      const reach = (6 + (i % 3) * 7.5 + Math.sin(t * 12 + i) * 3) * grow;
+      const midR = reach * 0.52;
+      const midA = angle + Math.sin(t * 20 + i) * 0.2;
+
+      const x2 = Math.cos(angle) * reach;
+      const z2 = Math.sin(angle) * reach;
+
+      glow.set(0, 0.06, 0, x2, 0.08, z2, 1.6 * fade, 0.35);
+      core.set(0, 0.06, 0, x2, 0.08, z2, 1.2 * fade, 0.1);
+
+      matOf(glow.mesh).opacity = fade * (0.6 + Math.sin(t * 28 + i) * 0.35);
+      matOf(core.mesh).opacity = fade;
+    });
+
+    // Petir meloncat ke udara dari ujung retakan
+    fx.skyArcs.forEach((arc, i) => {
+      const angle = (i * TAU) / 8 + Math.floor(t * 10) * 0.4;
+      const r = 8 + (i % 4) * 3.5;
+      const sx = Math.cos(angle) * r, sz = Math.sin(angle) * r;
+      const h = (3 + Math.sin(t * 16 + i) * 2.5) * fade;
+      arc.set(sx, 0.1, sz, sx + (Math.sin(i * 4) * 2), h, sz + (Math.cos(i * 4) * 2), 1.8 * fade);
+      matOf(arc.mesh).opacity = fade * (0.5 + Math.sin(t * 32 + i) * 0.4);
+    });
+
+    // Pendar cahaya & percikan partikel di sekitar retakan
+    halo(f.x, 0.2, f.z, 24 * fade, 1.5, 0.7);
+    if (Math.random() < 0.65) {
+      const ra = Math.random() * TAU, dist = Math.random() * 20;
+      emit(4, f.x + Math.cos(ra) * dist, 0.2 + Math.random() * 2, f.z + Math.sin(ra) * dist, 2, 4, 0, 0.35, 0.2);
+    }
+  });
+
   pool(FX.CRACKS, 1, () => new THREE.Mesh(crackGeo, addV(0xff3020)), (ob, f, k) => {
     ob.position.set(f.x, 0.07, f.z);
     ob.rotation.y = f.yaw;
