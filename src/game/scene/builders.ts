@@ -1,47 +1,22 @@
 // Low-poly cel-shaded mesh builder: merges coloured primitives into one mesh per material.
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-// 1. Prisma kristal runcing
-export function crystal(w: number, len: number, seg = 6, base = 0.16, thick = 1) {
-  const l = new THREE.LatheGeometry([
-    new THREE.Vector2(0.0001, 0),
-    new THREE.Vector2(w, len * base),
-    new THREE.Vector2(0.0001, len)
-  ], seg);
-  const g = l.toNonIndexed();
-  l.dispose();
-  if (thick !== 1) g.scale(1, 1, thick);
-  g.computeVertexNormals();
-  return g;
-}
+export type V3 = readonly [number, number, number];
+export type Kind = "lit" | "glow" | "ice";
+const Z: V3 = [0, 0, 0];
+const UP = new THREE.Vector3(0, 1, 0);
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _p = new THREE.Vector3();
+const _d = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const _c = new THREE.Color();
 
-// 2. Material Cel-Shading dengan Rim Light
-let _mats: any = null;
+let _mats: { lit: THREE.MeshToonMaterial; glow: THREE.MeshBasicMaterial; ice: THREE.MeshBasicMaterial; line: THREE.MeshBasicMaterial; grad: THREE.DataTexture } | null = null;
 export function mats() {
   if (_mats) return _mats;
-  const grad = new THREE.DataTexture(new Uint8Array([110, 175, 230, 255]), 4, 1, THREE.RedFormat);
-  grad.minFilter = grad.magFilter = THREE.NearestFilter;
-  grad.needsUpdate = true;
-  
-  const lit = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, side: THREE.DoubleSide });
-  
-  // Efek pantulan cahaya dingin di siluet
-  lit.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      `float rimK = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
-      outgoingLight += vec3(0.6, 0.78, 1.0) * smoothstep(0.62, 0.74, rimK) * 0.28;
-      #include <opaque_fragment>`
-    );
-  };
-
-  _mats = {
-    lit,
-    glow: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })
-  };
-  return _mats;
-}
-
   const grad = new THREE.DataTexture(new Uint8Array([110, 175, 230, 255]), 4, 1, THREE.RedFormat);
   grad.minFilter = grad.magFilter = THREE.NearestFilter;
   grad.needsUpdate = true;
