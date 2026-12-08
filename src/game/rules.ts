@@ -67,6 +67,13 @@ export const GIL_E = {
 export const GIL_E_CD = GIL_E.dur + GIL_E.cd;
 /** Chains of Enkidu: 15 chains, hard stun 5 s (bosses too), shields off, +25% damage taken; visuals fade out by 8 s. */
 export const GIL_R = { chains: 10, bind: 5, fade: 8, r: 7, vuln: 0.25, dmgMin: 300, dmgMax: 500 };
+/** Only the last 14 cm of the 96 cm spear enters the ground. The chain attaches at its exposed base. */
+export function enkiduSpearPose(a: { x: number; y: number; z: number; ex: number; ez: number }) {
+  const dx = a.ex - a.x, dy = -0.14 - a.y, dz = a.ez - a.z;
+  const length = Math.hypot(dx, dy, dz) || 1;
+  const direction = { x: dx / length, y: dy / length, z: dz / length };
+  return { x: a.ex - direction.x * 0.96, y: -0.14 - direction.y * 0.96, z: a.ez - direction.z * 0.96, direction };
+}
 /** Enuma Elish: rise, 0.5 s slow motion, Ea spins up, then a 25,000 arena-wide detonation. */
 export const GIL_Q = { nuke: 25000, rise: 0.5, spin: 1.3, strike: 0.6, slow: 0.5, slowScale: 0.3, height: 14 };
 /** Damage multiplier from Divine Punishment. */

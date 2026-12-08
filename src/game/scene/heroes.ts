@@ -1026,6 +1026,12 @@ function gilgamesh(): HeroView {
   const aura = glowSprite(GL, 1.4, 0.25);
   aura.position.set(0, 0.35, 0);
   r.torso.add(aura);
+  const gateAura = glowSprite(0xffc740, 3.8, 0.3);
+  gateAura.position.set(0, 0.1, 0);
+  r.torso.add(gateAura);
+  const gateVeil = new THREE.Mesh(sph(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffcf55, transparent: true, opacity: 0.055, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  gateVeil.scale.set(0.85, 1.4, 0.65);
+  r.torso.add(gateVeil);
 
   // Pedang Pemecah Ruang - Ea (terpasang di tangan kanan, aktif saat Enuma Elish)
   const { ea, segs, glow } = buildEa(r.armR);
@@ -1046,6 +1052,9 @@ function gilgamesh(): HeroView {
       vim.rotation.y = a.t * 0.6;
       vim.scale.setScalar(1 + Math.sin(a.t * 3) * 0.04);
       aura.material.opacity = g.gate || g.ea ? 0.35 : 0.2 + Math.sin(a.t * 3.5) * 0.06;
+      gateAura.visible = gateVeil.visible = !!g.gate;
+      gateAura.material.opacity = 0.28 + Math.sin(a.t * 3) * 0.035;
+      gateAura.scale.set(3.4, 4.6, 1);
 
       const e = g.ea;
       ea.visible = !!e;

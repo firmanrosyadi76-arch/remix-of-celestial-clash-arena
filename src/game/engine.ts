@@ -690,7 +690,7 @@ function gilVolley(g: Game) {
   }
 }
 function gilFocus(g: Game) {
-  const boss = g.enemies.find((e) => e.kind === 2 && !e.dead);
+  const boss = g.enemies.find((e) => e.kind === 2 && !e.dead && e.spawnT <= 0);
   if (boss) return { x: boss.x, z: boss.z, e: boss as Enemy | null };
   const t = nearest(g, g.p.x, g.p.z, 40);
   return t ? { x: t.x, z: t.z, e: t as Enemy | null } : { ...aimPoint(g, 8), e: null as Enemy | null };
@@ -730,8 +730,9 @@ function gilUpdate(g: Game, dt: number, real: number) {
   if (gate) {
     gate.t -= dt;
     const f = gilFocus(g);
-    gate.fx += (f.x - gate.fx) * (1 - Math.exp(-4 * dt));
-    gate.fz += (f.z - gate.fz) * (1 - Math.exp(-4 * dt));
+    const follow = f.e?.kind === 2 ? 1 : 1 - Math.exp(-4 * dt);
+    gate.fx += (f.x - gate.fx) * follow;
+    gate.fz += (f.z - gate.fz) * follow;
     gate.acc += dt * (GIL_E.weapons / GIL_E.dur);
     while (gate.acc >= 1 && gate.fired < GIL_E.weapons) {
       gate.acc -= 1;
@@ -740,7 +741,7 @@ function gilUpdate(g: Game, dt: number, real: number) {
       if (!pt) break;
       const alive = g.enemies.filter((e) => !e.dead && e.spawnT <= 0);
       const boss = alive.find((e) => e.kind === 2);
-      const tgt = boss && rnd() < 0.55 ? boss : alive[Math.floor(rnd() * alive.length)];
+      const tgt = boss ?? alive[Math.floor(rnd() * alive.length)];
       const ja = rnd() * Math.PI * 2, jr = Math.sqrt(rnd()) * (tgt ? tgt.r * 0.8 : 9);
       const tx = (tgt ? tgt.x : gate.fx) + Math.cos(ja) * jr;
       const tz = (tgt ? tgt.z : gate.fz) + Math.sin(ja) * jr;

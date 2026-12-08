@@ -41,3 +41,5 @@ use the editor.
 - Critical rolls and skill tuning are pure rules; E covenant is team simulation state so healing/crit persist across swaps, while laser attacks require the active caster.
 - Pegasus attack phases and Capitano plunge are timed simulation state, not rendering timers; the scene only interpolates their articulated poses.
 - Boss body materials are opaque depth-writing shells; translucent casting effects are separate pooled visuals so silhouettes stay readable.
+- Gate portal orientation and weapon targeting prioritize the same living, spawned boss, including world bosses, so visuals agree with the barrage.
+- Enkidu spear bases use the pure `enkiduSpearPose` rule; chains span the full portal-to-base distance with bounded instancing so long chains do not disconnect.

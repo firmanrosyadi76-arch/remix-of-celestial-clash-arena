@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FX, type Fx, type Game } from "../engine";
-import { CAP_Q, GIL_E, GIL_Q, GIL_R, PEGASUS } from "../rules";
+import { CAP_Q, GIL_E, GIL_Q, GIL_R, PEGASUS, enkiduSpearPose } from "../rules";
 import { PALETTE, PB, box, cone, crystal, cyl, gem, glowSprite, mats, oct, outline, shard, sph, tor, type V3 } from "./builders";
 import { addLance, buildHeroes, type Anim } from "./heroes";
 import { batGeo, bruteGeo, buildBosses, shamanGeo, type BossRig } from "./bosses";
@@ -300,11 +300,6 @@ function lanceModel(big: boolean) {
   g.add(glow);
   return g;
 }
-import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-
-const TAU = Math.PI * 2;
-
 /**
  * Generator pilar duri obsidian:
  * - Dasar warna cyan es tajam (2/7)
@@ -485,12 +480,15 @@ export function createEntities() {
   ].map((b) => b.geometry("lit")!);
   const blades = weaponGeos.map((geo) => inst(geo, m.lit, 64));
   const goldSwords = inst(weaponGeos[0]!, m.lit, 24);
-  const portalGeo = new PB().add(tor(1, 0.08, TAU, 28), GOLD, Z, Z, 1, "glow").add(tor(0.72, 0.04, TAU, 24), PALE, Z, Z, 1, "glow").add(tor(0.45, 0.03, TAU, 20), GOLD, Z, Z, 1, "glow").geometry("glow")!;
+  const portalGeo = new PB().add(tor(1, 0.11, TAU, 28), GOLD, Z, Z, 1, "glow").add(tor(0.72, 0.04, TAU, 24), PALE, Z, Z, 1, "glow").add(tor(0.45, 0.03, TAU, 20), GOLD, Z, Z, 1, "glow").geometry("glow")!;
   const portalDisc = new THREE.CircleGeometry(0.95, 24);
   const portals = inst(portalGeo, m.glow, 256);
-  const portalCores = inst(portalDisc, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), 256);
+  const portalCores = inst(portalDisc, new THREE.MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), 256);
+  const bloomSource = glowSprite(GOLD, 1);
+  const portalBlooms = inst(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map: bloomSource.material.map, color: GOLD, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }), 256);
+  bloomSource.material.dispose();
   const linkMat = new THREE.MeshToonMaterial({ color: 0xe8dcb0, gradientMap: m.grad, transparent: true, opacity: 1 });
-  const links = inst(new THREE.TorusGeometry(0.16, 0.045, 5, 10), linkMat, GIL_R.chains * 24);
+  const links = inst(new THREE.TorusGeometry(0.16, 0.045, 5, 10), linkMat, GIL_R.chains * 48);
   const spearMat = new THREE.MeshBasicMaterial({ color: 0xffd257, transparent: true, opacity: 1 });
   const spears = inst(new PB().aim(crystal(0.16, 0.8, 4, 0.2), 0xffffff, Z, [0, 0, 1], 1, "glow").aim(shard(0.12, 0.3), 0xffffff, [0, 0, 0.1], [0.8, 0, -1], 1, "glow").aim(shard(0.12, 0.3), 0xffffff, [0, 0, 0.1], [-0.8, 0, -1], 1, "glow").geometry("glow")!, spearMat, GIL_R.chains);
   const _tg = new THREE.Vector3();
@@ -743,28 +741,6 @@ pool(FX.OBSPIKES, 6, (i) => {
   ob.rotation.y = f.yaw;
   ob.scale.set(f.r, f.r * grow * gone, f.r);
 });
-
-      // Cahaya es biru di dasar pangkal duri
-      glowPb.aim(crystal(width * 0.38, len * 0.40, 4, 0.2), 0x8ceaff, [p.x, 0.05, p.z], [d.x, d.y, d.z], 1, "glow");
-    }
-    const g = new THREE.Group();
-    const merged = mergeGeometries(geos);
-    if (merged) g.add(new THREE.Mesh(merged, m.lit));
-    glowPb.build(g);
-    outline(g);
-    return g;
-  }, (ob, f, k) => {
-    const grow = ease(Math.min(f.t / 0.28, 1));
-    const gone = k > 0.85 ? 1 - (k - 0.85) / 0.15 : 1;
-    ob.position.set(f.x, 0, f.z);
-    ob.rotation.y = f.yaw;
-    ob.scale.set(f.r, f.r * grow * gone, f.r);
-    halo(f.x, 0.8, f.z, 18 * gone, 0, 0.4 + 0.1 * Math.sin(f.t * 9));
-    if (Math.random() < 0.7) {
-      const a = Math.random() * TAU, r = 2 + Math.random() * CAP_Q.spikeR;
-      emit(Math.random() < 0.65 ? 0 : 2, f.x + Math.cos(a) * r, 0.2, f.z + Math.sin(a) * r, 1, 1.8, 3, 0.8, 0.3);
-    }
-  });
 
   // ground sigil: Anastasya's ultimate, and her permafrost aura (v = 1) that follows her
   const sg = new PB();
@@ -1339,6 +1315,7 @@ pool(FX.OBSPIKES, 6, (i) => {
       o.scale.setScalar(s);
       o.updateMatrix();
       portals.setMatrixAt(np, o.matrix);
+      portalBlooms.setMatrixAt(np, o.matrix);
       portalCores.setMatrixAt(np++, o.matrix);
     };
     const gate = g.gate;
@@ -1346,7 +1323,7 @@ pool(FX.OBSPIKES, 6, (i) => {
       const el = GIL_E.dur - gate.t;
       gate.portals.forEach((q, i) => {
         const open = Math.min(1, Math.max(0, (el - (i % 20) * 0.02) / 0.4)) * Math.min(1, gate.t / 0.5);
-        portal(q.x, q.y, q.z, gate.fx, 0, gate.fz, 1.05 * open * (1 + Math.sin(t * 6 + i) * 0.05));
+        portal(q.x, q.y, q.z, gate.fx, 0, gate.fz, 1.2 * open * (1 + Math.sin(t * 6 + i) * 0.05));
       });
     }
     const nbl = [0, 0, 0, 0];
@@ -1376,15 +1353,17 @@ pool(FX.OBSPIKES, 6, (i) => {
       for (const an of chn.anchors) {
         portal(an.x, an.y, an.z, an.ex, 0, an.ez, 0.75 * Math.min(1, el / 0.25) * vis);
         const shoot = Math.min(1, el / 0.35);
-        const dx = an.ex - an.x, dy = -an.y - 0.4, dz = an.ez - an.z;
+        const end = enkiduSpearPose(an);
+        const dx = end.x - an.x, dy = end.y - an.y, dz = end.z - an.z;
         const len = Math.hypot(dx, dy, dz);
-        const N = Math.min(24, Math.ceil((len * shoot) / 0.27));
+        const spacing = Math.max(0.27, len / 47);
+        const N = Math.min(48, Math.floor((len * shoot) / spacing) + 1);
         for (let i = 0; i < N; i++) {
-          if (nl >= GIL_R.chains * 24) break;
-          const u = (i * 0.27) / len;
+          if (nl >= GIL_R.chains * 48) break;
+          const u = Math.min(shoot, (i * spacing) / len);
           const sag = Math.sin(u * PI) * 0.3 * (1 - shoot * 0.7);
           o.position.set(an.x + dx * u, an.y + dy * u - sag, an.z + dz * u);
-          _tg.set(an.ex, -0.4, an.ez);
+          _tg.set(end.x, end.y, end.z);
           o.lookAt(_tg);
           o.rotateY(PI / 2);
           o.rotateX(i % 2 ? PI / 2 : 0);
@@ -1394,8 +1373,8 @@ pool(FX.OBSPIKES, 6, (i) => {
         }
         if (nsp < GIL_R.chains) {
           const u = Math.min(shoot, 1);
-          o.position.set(an.x + dx * u, an.y + dy * u + 0.3, an.z + dz * u);
-          _tg.set(o.position.x + dx, o.position.y + dy, o.position.z + dz);
+          o.position.set(an.x + dx * u, an.y + dy * u, an.z + dz * u);
+          _tg.set(o.position.x + end.direction.x, o.position.y + end.direction.y, o.position.z + end.direction.z);
           o.lookAt(_tg);
           o.scale.setScalar(1.2);
           o.updateMatrix();
@@ -1406,8 +1385,8 @@ pool(FX.OBSPIKES, 6, (i) => {
     }
     links.count = nl;
     spears.count = nsp;
-    portals.count = portalCores.count = np;
-    links.instanceMatrix.needsUpdate = spears.instanceMatrix.needsUpdate = portals.instanceMatrix.needsUpdate = portalCores.instanceMatrix.needsUpdate = true;
+    portals.count = portalCores.count = portalBlooms.count = np;
+    links.instanceMatrix.needsUpdate = spears.instanceMatrix.needsUpdate = portals.instanceMatrix.needsUpdate = portalCores.instanceMatrix.needsUpdate = portalBlooms.instanceMatrix.needsUpdate = true;
     arrows.count = na;
     bigArrows.count = nb;
     orbs.count = no;

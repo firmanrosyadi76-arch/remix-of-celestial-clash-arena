@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGame, FX, startGame, step, type Game, type Input } from "../game/engine";
-import { ANA_Q, CAP_E, CAP_Q, criticalHit, criticalStats, PEGASUS, RIN_E } from "../game/rules";
+import { ANA_Q, CAP_E, CAP_Q, criticalHit, criticalStats, enkiduSpearPose, GIL_E, PEGASUS, RIN_E } from "../game/rules";
 
 const idle = (): Input => ({ mx: 0, my: 0, camYaw: 0, attack: false, skill: false, burst: false, dash: false, switchTo: -1 });
 function run(g: Game, input: Input, seconds: number, observe?: () => void) {
@@ -23,6 +23,45 @@ function arena(hero: number) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("requested combat upgrades", () => {
+  for (const bossType of [0, 6]) {
+    it(`all Gate weapons and portals focus ${bossType === 0 ? "boss" : "world boss"} instead of nearby minions`, () => {
+      const { g, input } = arena(4);
+      const boss = g.enemies[0];
+      if (!boss) throw new Error("Missing boss");
+      boss.kind = 2; boss.boss = bossType; boss.r = 3.5; boss.x = 8; boss.z = -6;
+      vi.spyOn(Math, "random").mockReturnValue(0.9);
+      input.skill = true;
+      let shots = 0;
+      const seen = new Set<object>();
+      run(g, input, 0.6, () => {
+        expect(g.gate?.fx).toBe(boss.x);
+        expect(g.gate?.fz).toBe(boss.z);
+        for (const b of g.blades) {
+          if (seen.has(b) || b.t <= 0) continue;
+          seen.add(b); shots++;
+          const x = b.x + b.vx * b.t, z = b.z + b.vz * b.t;
+          expect(Math.hypot(x - boss.x, z - boss.z)).toBeLessThan(boss.r * 0.8 + GIL_E.speed / 60);
+        }
+      });
+      expect(shots).toBeGreaterThan(15);
+      boss.x = -8; boss.z = 6;
+      step(g, input, 1 / 60);
+      expect(g.gate?.fx).toBe(-8);
+      expect(g.gate?.fz).toBe(6);
+      boss.dead = true;
+      step(g, input, 1 / 60);
+      expect(g.gate?.fx).not.toBe(-8);
+    });
+  }
+  it("Enkidu leaves its spear body above ground and embeds only the tip", () => {
+    for (const y of [3, 5, 7]) {
+      const pose = enkiduSpearPose({ x: 8, y, z: 3, ex: 2, ez: 0 });
+      expect(pose.y).toBeGreaterThan(0);
+      expect(pose.y + pose.direction.y * 0.96).toBeCloseTo(-0.14);
+      expect(pose.x + pose.direction.x * 0.96).toBeCloseTo(2);
+      expect(pose.z + pose.direction.z * 0.96).toBeCloseTo(0);
+    }
+  });
   it("E heals the shared party 3% each second for 14s even after swapping", () => {
     const { g, input } = arena(1);
     g.hp = 100;
