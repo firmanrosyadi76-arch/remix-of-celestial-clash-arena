@@ -59,7 +59,7 @@ function chimera(): BossRig {
     body.add(h);
     return { h, xOff, idx };
   });
-  outline(root, 700);
+  outline(root);
   const state = { v: 0 };
   return {
     root,
@@ -117,7 +117,7 @@ function colossus(): BossRig {
   for (const s of [1, -1]) for (let i = 0; i < 4; i++) mp.aim(crystal(0.11, 0.55, 4, 0.2), LAVA, [s * 0.46, 1.1 + i * 0.32, 0.65], [s, 0, 0], 1, "glow");
   mp.build(mace);
   body.add(mace);
-  outline(root, 800);
+  outline(root);
   const state = { v: 0 };
   return {
     root,
@@ -181,7 +181,7 @@ function voidDragon(): BossRig {
   }
   hp.build(head);
   body.add(head);
-  outline(root, 800);
+  outline(root);
   const state = { v: 0 };
   return {
     root,
@@ -241,7 +241,7 @@ function archon(): BossRig {
   sp.build(sword);
   body.add(sword);
   body.add(at(glowSprite(0xe52838, 3.8, 0.4), 0, 1.7, 0.5));
-  outline(root, 900);
+  outline(root);
   const state = { v: 0 };
   return {
     root,

@@ -6,7 +6,6 @@ export const MOVE_SPEED = 7.5;
 export const DASH = { speed: 27, dur: 0.22, cd: 0.9, iframe: 0.38 };
 export const ANA_LANCE_LIFESTEAL = 0.08;
 export const BOSS_EVERY = 5;
-export const BOSS_EVERY = 5;
 export const WORLD_BOSS_STAGES = [25, 50, 75, 100] as const;
 export const FINAL_STAGE = 100;
 /** Anastasya's E: lance flight. Freezes the whole arena on cast, then anything that comes within `auraR`. */
@@ -34,6 +33,18 @@ export const CAP_Q = {
 export const VOID_E = { dur: 6, r: 9.5, damageR: 8.5, pull: 9, tick: 0.5, dmg: 24 };
 /** Holy covenant survives hero switching; all heroes share its healing and critical bonuses. */
 export const RIN_E = { dur: 14, healPerSecond: 0.03, critRate: 0.30, critDamage: 0.60, laser: 140, laserFinish: 210, range: 26, width: 1.1 };
+/** Arthur Pendragon (Wind): sealed sword combo, Strike Air releases the seal, Excalibur Proto is a long piercing beam. */
+export const ART_ATK = { dmg: [52, 58, 64, 120], range: 4.8, wave: 28, waveLen: 11 };
+export const ART_E = { dmg: 340, len: 18, width: 2.2, unseal: 9 };
+export const ART_Q = { charge: 0.9, dmg: 1600, len: 34, width: 3.4 };
+/** True when (ex, ez) with radius r lies inside a line of `len` x `width` going out from (x, z) along yaw. */
+export function inLine(x: number, z: number, yaw: number, len: number, width: number, ex: number, ez: number, r: number) {
+  const sx = Math.sin(yaw), cz = Math.cos(yaw);
+  const dx = ex - x, dz = ez - z;
+  const along = dx * sx + dz * cz;
+  const across = Math.abs(dx * cz - dz * sx);
+  return along >= -r && along <= len + r && across <= width + r;
+}
 export const ANA_Q = { nuke: 1450, radius: 11 };
 export const CRIT = { rate: 0.05, damage: 0.50 };
 export function criticalStats(buffed: boolean) {
@@ -122,6 +133,7 @@ export const HEROES: readonly HeroDef[] = [
   { name: "Il Capitano", element: "Obsidian", eName: "Obsidian Flight", qName: "Gunung Es", eCd: 10, qCd: 14 },
   { name: "Pierro", element: "Electro", eName: "Pusaran", qName: "Domain Badai", eCd: 14, qCd: 22 },
   { name: "Gilgamesh", element: "Sovereign", eName: "Gate of Babylon", qName: "Enuma Elish", eCd: GIL_E_CD, qCd: 15, rName: "Chains of Enkidu", rCd: 7 },
+  { name: "Arthur Pendragon", element: "Wind", eName: "Strike Air", qName: "Excalibur Proto", eCd: 12, qCd: 20 },
 ];
 
 /** Permanent team buffs after killing `k` bosses. */
@@ -155,6 +167,16 @@ export const WORLD_BOSSES = [
   { name: "Archon of Cataclysm", title: "Raja Terakhir", hp: 46000, atk: 390, r: 3.5, speed: 3.2 },
 ] as const;
 
+/** Enemy kinds: 0 slime, 1 goblin, 2 boss, 3 bat, 4 brute, 5 shaman. */
+export const ENEMY_STATS = [
+  { hp: 80, atk: 34, r: 0.7, speed: 3.2 },
+  { hp: 130, atk: 48, r: 0.6, speed: 4.4 },
+  { hp: 2600, atk: 150, r: 2.4, speed: 3 },
+  { hp: 55, atk: 26, r: 0.5, speed: 6.2 },
+  { hp: 420, atk: 90, r: 1.2, speed: 2.3 },
+  { hp: 220, atk: 60, r: 0.9, speed: 2.8 },
+] as const;
+
 export function bossDef(boss: number) {
   return boss >= 3 ? WORLD_BOSSES[boss - 3]! : BOSSES[boss]!;
 }
@@ -181,6 +203,9 @@ export function waveSpec(wave: number) {
     bats,
     brutes,
     shamans,
+    hpMul: 1 + 0.2 * (wave - 1),
+    atkMul: 1 + 0.1 * (wave - 1),
+    bossHpMul: 1 + 0.07 * (wave - 1),
   };
 }
 

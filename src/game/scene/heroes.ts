@@ -1107,8 +1107,107 @@ function gilgamesh(): HeroView {
   };
 }
 
+// ================================================================ Arthur Pendragon (Wind)
+/** Silver plate over a royal-blue coat; Excalibur is sealed in wind (silver, gold checks) until Strike Air releases it (gold, violet edge). */
+function arthur(): HeroView {
+  const r = makeRig(1.12);
+  const SK = 0xf4dccb, HAIR = 0xf0c95a, SIL = 0xe3e8f0, BLU = 0x23317a, NV = 0x1a2150, GOLD = 0xd9b44a, BR = 0x7a4a2a, BK = 0x1a1a22, WIND = 0x7dffa0;
+  baseBody(r, { skin: SK, leg: NV, boot: SIL, arm: BK, hand: BK, torso: SIL, eye: 0x2fb889, w: 1.12 });
+  const hair = new PB().add(sph(0.178), HAIR, [0, 0.035, -0.03]);
+  for (let i = 0; i < 9; i++) {
+    const a = -1.1 + i * 0.28;
+    hair.aim(cone(0.05, 0.17, 4), HAIR, [Math.sin(a) * 0.13, 0.1 + R(i) * 0.04, Math.cos(a) * 0.1 - 0.02], [Math.sin(a) * 0.8, 0.35 + R(i + 3) * 0.4, Math.cos(a) * 0.7]);
+  }
+  hair.aim(cone(0.025, 0.14, 4), HAIR, [0, 0.17, 0.04], [0.2, 1, -0.4]).add(box(0.24, 0.05, 0.04), HAIR, [0, 0.1, 0.13], [0.3, 0, 0]);
+  hair.build(r.head);
+  const chest = new PB()
+    .add(cyl(0.165, 0.13, 0.3, 8), SIL, [0, 0.32, 0.01], Z, [1, 1, 0.8])
+    .add(box(0.03, 0.26, 0.02), BLU, [0, 0.3, 0.125])
+    .add(box(0.2, 0.012, 0.02), BLU, [0, 0.2, 0.12])
+    .add(sph(0.11, 7, 5), SIL, [0.2, 0.47, 0], Z, [1, 0.7, 1])
+    .add(sph(0.11, 7, 5), SIL, [-0.2, 0.47, 0], Z, [1, 0.7, 1])
+    .add(cyl(0.12, 0.15, 0.1, 8), BK, [0, 0.52, -0.02], Z, [1, 1, 0.8])
+    .add(cyl(0.16, 0.16, 0.05, 8), BR, [0, 0.08, 0], Z, [1, 1, 0.8]);
+  for (const x of [-0.1, 0.02, 0.12]) chest.add(box(0.05, 0.03, 0.02), BR, [x, 0.06, 0.13]).add(box(0.02, 0.02, 0.025), GOLD, [x, 0.06, 0.14]);
+  chest.build(r.torso);
+  for (const arm of [r.armL, r.armR])
+    new PB().add(cyl(0.065, 0.06, 0.2, 7), SIL, [0, -0.12, 0]).add(cyl(0.055, 0.06, 0.18, 7), SIL, [0, -0.44, 0]).add(tor(0.06, 0.01, TAU, 8), GOLD, [0, -0.36, 0], [PI / 2, 0, 0]).build(arm);
+  for (const leg of [r.legL, r.legR]) new PB().add(cyl(0.07, 0.06, 0.38, 7), SIL, [0, -0.68, 0]).add(box(0.11, 0.06, 0.22), SIL, [0, -0.88, 0.04]).build(leg);
+  // royal-blue coat skirt with a white trim, split at the front
+  const coat = new PB()
+    .add(tube(0.16, 0.42, 0.95, 5.3), BLU, [0, -0.5, 0], [0, PI, 0])
+    .add(tube(0.165, 0.43, 0.06, 5.3), 0xf2f2f6, [0, -0.96, 0], [0, PI, 0])
+    .add(cyl(0.17, 0.21, 0.16, 8), SIL, [0, -0.1, 0], Z, [1, 1, 0.8])
+    .build(r.hips);
+  // blue cloak with gold edge, shown once the seal is released (as in the reference art)
+  const cloak = new PB()
+    .add(tube(0.2, 0.36, 0.9, 3.4), BLU, [0, -0.38, -0.02], [0, PI, 0])
+    .add(box(0.5, 0.14, 0.04), BLU, [0, 0.55, -0.08], [-0.4, 0, 0])
+    .add(box(0.5, 0.02, 0.05), GOLD, [0, 0.62, -0.05], [-0.4, 0, 0])
+    .build(r.torso);
+  const sword = grp(r.armR, 0, -0.6, 0.02);
+  sword.rotation.set(PI / 2, 0, 0);
+  const sealed = new PB()
+    .add(cyl(0.022, 0.022, 0.24, 6), 0x5b3a8a, [0, -0.08, 0])
+    .add(sph(0.04, 6, 5), GOLD, [0, -0.22, 0])
+    .add(box(0.34, 0.05, 0.07), GOLD, [0, 0.06, 0])
+    .add(box(0.1, 0.12, 0.08), 0x3a3fa0, [0, 0.12, 0])
+    .add(box(0.15, 1.35, 0.04), SIL, [0, 0.8, 0])
+    .add(cone(0.075, 0.18, 4), SIL, [0, 1.56, 0], [0, PI / 4, 0], [1, 1, 0.3]);
+  for (let i = 0; i < 7; i++) sealed.add(box(0.06, 0.08, 0.045), GOLD, [i % 2 ? 0.035 : -0.035, 0.3 + i * 0.17, 0]);
+  sealed.add(box(0.2, 1.5, 0.1), WIND, [0, 0.82, 0], Z, 1, "glow");
+  const sealMesh = sealed.build(sword);
+  const free = new PB()
+    .add(cyl(0.022, 0.022, 0.24, 6), 0x5b3a8a, [0, -0.08, 0])
+    .add(sph(0.04, 6, 5), GOLD, [0, -0.22, 0])
+    .add(box(0.4, 0.06, 0.08), GOLD, [0, 0.06, 0])
+    .add(box(0.13, 1.45, 0.035), 0xffd75a, [0, 0.85, 0])
+    .add(box(0.04, 1.4, 0.04), 0xb27cff, [0, 0.85, 0], Z, 1, "glow")
+    .add(cone(0.065, 0.2, 4), 0xffd75a, [0, 1.67, 0], [0, PI / 4, 0], [1, 1, 0.3])
+    .add(box(0.3, 1.6, 0.12), 0xfff1a0, [0, 0.88, 0], Z, 1, "glow")
+    .build(sword);
+  const glow = at(glowSprite(WIND, 1.8, 0.35), 0, 0.9, 0);
+  sword.add(glow);
+  const aura = at(glowSprite(WIND, 2.6, 0.18), 0, 1.1, 0);
+  r.root.add(aura);
+  return {
+    root: r.root,
+    update(g, a, emit) {
+      const h = g.heroes[5];
+      const released = (h?.eT ?? 0) > 0;
+      sealMesh.visible = !released;
+      free.visible = released;
+      cloak.visible = released;
+      glow.material.color.set(released ? 0xffe27a : WIND);
+      aura.visible = released;
+      walkPose(r, a, 0.65, 0.4);
+      coat.rotation.x = a.mv * 0.16;
+      if (a.cast > 0) {
+        // raise Excalibur overhead, then bring it down
+        const up = g.p.castT > 0.5;
+        r.armR.rotation.set(up ? -3 : -1.3, 0, -0.1);
+        r.armL.rotation.set(up ? -2.9 : -1.2, 0, 0.3);
+        emit(up ? 1 : 5, g.p.x, g.p.y + 2.6, g.p.z, 2, 3, 0, 0.4, 0.25);
+      } else if (a.k >= 0) {
+        const k = ease(a.k);
+        const side = a.step % 2 ? -1 : 1;
+        r.armR.rotation.set(-1.9 + k * 1.4, side * (1.2 - k * 2.4), -0.2);
+        r.torso.rotation.y = side * (0.5 - k);
+        if (a.k < 0.6) emit(5, g.p.x + Math.sin(g.p.yaw) * 1.2, g.p.y + 1.1, g.p.z + Math.cos(g.p.yaw) * 1.2, 1, 2, 0, 0.3, 0.2);
+      } else {
+        r.armR.rotation.x -= 0.25;
+      }
+      if (Math.random() < (released ? 0.35 : 0.12)) emit(5, g.p.x + (Math.random() - 0.5) * 1.2, g.p.y + 0.3 + Math.random(), g.p.z + (Math.random() - 0.5) * 1.2, 1, 1, -0.3, 0.6, 0.12);
+    },
+  };
+}
+const at = <T extends THREE.Object3D>(o: T, x: number, y: number, z: number) => {
+  o.position.set(x, y, z);
+  return o;
+};
+
 export function buildHeroes(): HeroView[] {
-  const all = [anastasya(), rinnedottir(), capitano(), pierro(), gilgamesh()];
+  const all = [anastasya(), rinnedottir(), capitano(), pierro(), gilgamesh(), arthur()];
   for (const h of all) outline(h.root);
   return all;
 }

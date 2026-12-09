@@ -2,6 +2,10 @@
 import {
   ANA_E,
   ANA_Q,
+  ART_ATK,
+  ART_E,
+  ART_Q,
+  inLine,
   RIN_E,
   criticalHit,
   ANA_LANCE_LIFESTEAL,
@@ -538,6 +542,10 @@ function doAttack(g: Game) {
   const sin = () => Math.sin(p.yaw);
   const cos = () => Math.cos(p.yaw);
   let dur = 0.4;
+  if (g.active === 5) {
+    arthurAttack(g, s);
+    return;
+  }
   if (g.active === 4) {
     gilVolley(g);
     p.atkT = p.atkDur = GIL_ATK.interval;
@@ -665,6 +673,95 @@ function doAttack(g: Game) {
   p.atkT = p.atkDur = dur;
   p.comboT = dur + 0.8;
   p.atkStep = (s + 1) % 4;
+}
+
+// ---------------------------------------------------------------- Arthur Pendragon (Wind)
+function lineDamage(g: Game, yaw: number, len: number, width: number, dmg: number) {
+  const p = g.p;
+  for (const e of g.enemies) if (!e.dead && inLine(p.x, p.z, yaw, len, width, e.x, e.z, e.r)) damage(g, e, dmg, { c: 5, slow: 1.5 });
+}
+function arthurAttack(g: Game, s: number) {
+  const p = g.p;
+  const h = g.heroes[5];
+  const free = (h?.eT ?? 0) > 0;
+  faceTarget(g, 9);
+  const fin = s === 3;
+  const dmg = (ART_ATK.dmg[s] ?? 52) * (free ? 1.6 : 1);
+  meleeArc(g, ART_ATK.range + (fin ? 0.8 : 0), fin ? 1.4 : 1.1, dmg, { c: 5 });
+  addFx(g, FX.SLASH, p.x, p.y + 1, p.z, 0.3, ART_ATK.range + 0.6, p.yaw, free ? 1 : 5, s % 2);
+  if (free) addFx(g, FX.SLASH, p.x, p.y + 1.2, p.z, 0.34, ART_ATK.range + 1, p.yaw, 5, (s + 1) % 2);
+  if (fin || free) {
+    // a wind blade flies on through the line
+    const len = ART_ATK.waveLen * (free ? 1.4 : 1);
+    lineDamage(g, p.yaw, len, 1.3, ART_ATK.wave * (fin ? 2 : 1) * (free ? 1.5 : 1));
+    const f = addFx(g, FX.LASER, p.x, p.y + 1, p.z, 0.25, fin ? 0.5 : 0.3, p.yaw, 5);
+    f.x2 = p.x + Math.sin(p.yaw) * len; f.y2 = p.y + 1; f.z2 = p.z + Math.cos(p.yaw) * len;
+  }
+  puff(g, 5, p.x + Math.sin(p.yaw) * 2.5, p.y + 1, p.z + Math.cos(p.yaw) * 2.5, fin ? 22 : 9, 7);
+  if (fin) g.shake = Math.max(g.shake, 0.3);
+  sfx(g, "obs_slash");
+  const dur = fin ? 0.56 : 0.36;
+  p.x += Math.sin(p.yaw) * 0.4;
+  p.z += Math.cos(p.yaw) * 0.4;
+  p.atkT = p.atkDur = dur;
+  p.comboT = dur + 0.8;
+  p.atkStep = (s + 1) % 4;
+}
+function arthurStrikeAir(g: Game) {
+  const p = g.p;
+  const h = g.heroes[5];
+  if (h) h.eT = ART_E.unseal;
+  faceTarget(g, ART_E.len);
+  lineDamage(g, p.yaw, ART_E.len, ART_E.width, ART_E.dmg);
+  for (const e of g.enemies) {
+    if (e.dead || e.kind === 2 || !inLine(p.x, p.z, p.yaw, ART_E.len, ART_E.width, e.x, e.z, e.r)) continue;
+    e.x += Math.sin(p.yaw) * 3;
+    e.z += Math.cos(p.yaw) * 3;
+  }
+  const f = addFx(g, FX.LASER, p.x, p.y + 1.1, p.z, 0.5, 1.2, p.yaw, 5);
+  f.x2 = p.x + Math.sin(p.yaw) * ART_E.len; f.y2 = p.y + 1.1; f.z2 = p.z + Math.cos(p.yaw) * ART_E.len;
+  addFx(g, FX.VORTEX, p.x + Math.sin(p.yaw) * 3, 1.2, p.z + Math.cos(p.yaw) * 3, 0.6, 0.9, 0, 5);
+  addFx(g, FX.RING, p.x, 0.1, p.z, 0.6, 6, 0, 5);
+  addFx(g, FX.SIGIL, p.x, 0, p.z, ART_E.unseal, 2.6, 0, 5, 1);
+  puff(g, 5, p.x, 1.2, p.z, 60, 11);
+  puff(g, 1, p.x, 1.4, p.z, 24, 6);
+  g.shake = Math.max(g.shake, 0.45);
+  g.banner = { text: "Strike Air — Segel Dilepas", t: 1.4 };
+  sfx(g, "thunder");
+}
+function arthurExcalibur(g: Game) {
+  const p = g.p;
+  faceTarget(g, ART_Q.len);
+  p.castT = ART_Q.charge + 0.5;
+  const h = g.heroes[5];
+  if (h) h.eT = Math.max(h.eT, ART_Q.charge + 1.5);
+  addFx(g, FX.BEAM, p.x, 0, p.z, ART_Q.charge + 0.3, 1.6, 0, 1);
+  addFx(g, FX.SIGIL, p.x, 0, p.z, ART_Q.charge + 0.4, 4.5, 0, 1, 3);
+  addFx(g, FX.RING, p.x, 0.1, p.z, ART_Q.charge, 7, 0, 5);
+  puff(g, 1, p.x, 2.5, p.z, 50, 6);
+  g.banner = { text: "Excalibur Proto", t: 1.8 };
+  sfx(g, "holy_q");
+  sched(g, ART_Q.charge, () => {
+    const yaw = p.yaw;
+    lineDamage(g, yaw, ART_Q.len, ART_Q.width, ART_Q.dmg);
+    const ex = p.x + Math.sin(yaw) * ART_Q.len, ez = p.z + Math.cos(yaw) * ART_Q.len;
+    for (const [c, w, y] of [[1, 3.2, 1.4], [5, 4.6, 1.2], [6, 1.4, 1.5]] as const) {
+      const f = addFx(g, FX.LASER, p.x, p.y + y, p.z, 1.1, w, yaw, c);
+      f.x2 = ex; f.y2 = p.y + y; f.z2 = ez;
+    }
+    for (let i = 1; i <= 6; i++) {
+      const d = (ART_Q.len * i) / 6;
+      const x = p.x + Math.sin(yaw) * d, z = p.z + Math.cos(yaw) * d;
+      sched(g, i * 0.05, () => {
+        addFx(g, FX.RING, x, 0.1, z, 0.7, 4.5, 0, i % 2 ? 1 : 5);
+        puff(g, i % 2 ? 1 : 5, x, 1, z, 22, 9);
+      });
+    }
+    addFx(g, FX.DOME, p.x, 0, p.z, 0.6, 6, 0, 1);
+    g.shake = Math.max(g.shake, 1);
+    sfx(g, "holy_boom");
+    sfx(g, "thunder");
+  });
 }
 
 // ---------------------------------------------------------------- Gilgamesh
@@ -816,6 +913,10 @@ function doSkill(g: Game) {
   h.eCd = def.eCd;
   p.castT = 0.4;
   p.atkStep = 0;
+  if (g.active === 5) {
+    arthurStrikeAir(g);
+    return;
+  }
   if (g.active === 0) {
     h.eT = ANA_E.dur;
     // blizzard: every enemy in the arena freezes at once (a boss is only slowed)
@@ -878,6 +979,10 @@ function doBurst(g: Game) {
   if (!def) return;
   h.qCd = def.qCd;
   p.castT = 0.6;
+  if (g.active === 5) {
+    arthurExcalibur(g);
+    return;
+  }
   if (g.active === 0) {
     if (h.eT > 0) {
       const c = aimPoint(g, 8);
@@ -1290,7 +1395,7 @@ export function step(g: Game, inp: Input, dtRaw: number) {
     p.atkStep = 0;
     p.atkT = 0;
     sfx(g, "switch");
-    puff(g, [0, 1, 2, 3, 1][sw] ?? 0, p.x, p.y + 1, p.z, 30, 7);
+    puff(g, [0, 1, 2, 3, 1, 5][sw] ?? 0, p.x, p.y + 1, p.z, 30, 7);
   }
   const h = g.heroes[g.active];
   if (!h) return;

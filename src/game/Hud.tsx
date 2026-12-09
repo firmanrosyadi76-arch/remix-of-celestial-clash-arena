@@ -1,6 +1,7 @@
 
 import { BossTestModal } from "./Bosstestmodal";
-import type { Game } from "../engine";
+import type { Game } from "./engine";
+import { game as defaultGame } from "./Game";
 import {
   useEffect,
   useRef,
@@ -18,6 +19,7 @@ import {
   Sun,
   Sword,
   Wind,
+  Swords,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +46,7 @@ const LOOK: {
     ring: "border-holy shadow-[0_0_14px_var(--color-holy)]",
     bg: "bg-holy",
   },
+  { icon: Swords, text: "text-wind", ring: "border-wind shadow-[0_0_14px_var(--color-wind)]", bg: "bg-wind" },
 ];
 
 const JOY_R = 46;
@@ -231,7 +234,7 @@ function formatTime(seconds: number) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function Hud({ game }: { game: Game }) {
+export function Hud({ game = defaultGame }: { game?: Game }) {
   const s = useHud();
 
   const [flash, setFlash] = useState(false);
